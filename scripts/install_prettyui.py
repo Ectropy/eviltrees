@@ -12,10 +12,10 @@ and reload Evil Trees:                     prl evil-trees
 
 Usage:
   python3 scripts/install_prettyui.py                 # the pinned version
-  python3 scripts/install_prettyui.py --tag v1.4.0    # another release
+  python3 scripts/install_prettyui.py --tag v1.3.0     # another release (tags: "1.4.0", but "v1.3.0")
   python3 scripts/install_prettyui.py --hub           # the copy the Plugin Hub gave this client
 
---hub installs from the Hub's zip in plugins/6398181 (the plugin needs 1.3.0 or
+--hub installs from the Hub's zip in plugins/6398181 (the plugin needs 1.4.0 or
 later). Install PrettyUI from the Hub first. Use it to test Evil Trees against
 what players will have.
 """
@@ -31,7 +31,7 @@ from pathlib import Path
 
 from beta_client import DEV_PLUGINS_PATH, PLUGINS_PATH, ScriptError, count_files, ensure_dev_plugins, remove_tree
 
-DEFAULT_TAG = "v1.3.0"
+DEFAULT_TAG = "1.4.0"
 # The client's plugins folder for PrettyUI (mod.io ID 6398181).
 HUB_PATH = PLUGINS_PATH / "6398181"
 RELEASE_FILES = ("plugin.json", "main.lua", "LICENSE", "src", "resources")

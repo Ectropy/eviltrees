@@ -137,7 +137,7 @@ local function buildPopup(options)
     -- Register it as a window overlay: PrettyUI then moves it with the
     -- window (placePopup) and hides it with the window, as it does for its
     -- own dropdown lists. window:_RegisterOverlay
-    -- (PrettyUI v1.3.0 internal): without it the popup just doesn't follow
+    -- (PrettyUI 1.4.0 internal): without it the popup just doesn't follow
     -- a dragged window.
     overlayRegistered = pcall(function()
         window:_RegisterOverlay(popup.root,
@@ -218,7 +218,7 @@ end
 function treepicker.destroy()
     if popup ~= nil then
         if overlayRegistered then
-            -- window:_UnregisterOverlay (PrettyUI v1.3.0 internal), see buildPopup.
+            -- window:_UnregisterOverlay (PrettyUI 1.4.0 internal), see buildPopup.
             pcall(function() window:_UnregisterOverlay(popup.root) end)
         end
         if popup.checks ~= nil then

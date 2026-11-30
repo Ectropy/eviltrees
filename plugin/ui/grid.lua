@@ -455,7 +455,7 @@ local function buildView(cell)
     -- Mouse wheel: a cell that takes the mouse also takes the wheel, so we
     -- hand it on to the window, as PrettyUI does for its own children.
     -- window._onScrollWheel is PrettyUI's handler
-    -- (PrettyUI v1.3.0 internal); without it, the wheel only works over
+    -- (PrettyUI 1.4.0 internal); without it, the wheel only works over
     -- the scrollbar.
     if window._onScrollWheel ~= nil then
         view.root:Subscribe(ui.Hook.ONSCROLLWHEEL, "evilTreesGrid", window._onScrollWheel)
@@ -606,7 +606,7 @@ end
 -- that Layer down and shrink it by the same amount. PrettyUI reads the
 -- Layer's place and size whenever it lays out the scrollbar (also on every
 -- resize), so the scrollbar, the mouse wheel and the hover tooltips all
--- follow. window._scroll (PrettyUI v1.3.0 internal, like _onScrollWheel
+-- follow. window._scroll (PrettyUI 1.4.0 internal, like _onScrollWheel
 -- below): if a future PrettyUI doesn't have it, the card goes back into
 -- the scrolling content (and scrolls), with no toolbar.
 
@@ -699,7 +699,7 @@ end
 -- Sets the window's minimum size, and makes the window bigger if it is
 -- now smaller. window.minWidth / minHeight (used by SetSize) and
 -- window.resize.minWidth / minHeight (used while the player drags an edge)
--- are PrettyUI's own fields (PrettyUI v1.3.0 internal); if they are
+-- are PrettyUI's own fields (PrettyUI 1.4.0 internal); if they are
 -- missing, the minimum stays MIN_WIDTH x MIN_HEIGHT and only the bigger
 -- window remains.
 local function setMinimumSize(width, height)

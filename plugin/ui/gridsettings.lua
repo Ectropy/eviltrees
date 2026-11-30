@@ -44,7 +44,7 @@
         whenever it has grown. While a drag is going on (window.dragFeedback
         is set) the Layer covers the whole screen on purpose, so it is left
         alone. window.titleDrag and window.dragFeedback are PrettyUI's own
-        (PrettyUI 1.3.0 internals): without them the gear is still
+        (PrettyUI 1.4.0 internals): without them the gear is still
         drawn, but the title bar may take its clicks.
       - The page is a Layer on the window with a solid background, in front
         of the card, toolbar and cells, so it hides them and takes the

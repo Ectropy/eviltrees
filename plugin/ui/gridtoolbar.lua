@@ -115,7 +115,7 @@ local function showScrim()
 end
 
 -- Closes one combo's list. There is no public call for it: combo:_Close
--- is PrettyUI's own (PrettyUI v1.3.0 internal). Without it the list just
+-- is PrettyUI's own (PrettyUI 1.4.0 internal). Without it the list just
 -- stays open.
 local function closeCombo(combo)
     if combo.open == true and type(combo._Close) == "function" then
@@ -159,7 +159,7 @@ end
 -- content, and we register the same kind for window.root. ownerWindow
 -- makes the combo register its list as a window overlay, so the list moves
 -- with the window. prettyui.Tooltip.registerContext and context.ownerWindow
--- are PrettyUI v1.3.0 internals; if they are missing the toolbar fails to
+-- are PrettyUI 1.4.0 internals; if they are missing the toolbar fails to
 -- build and the grid shows without it.
 local function registerContext(host)
     local context = prettyui.Tooltip.registerContext(window.root, host, function(target)
@@ -407,7 +407,7 @@ end
 
 -- Called every frame (50 a second) by grid.lua: notices a dropdown list
 -- opening or closing (by comparing with the last frame), to show or hide
--- the scrim. combo.open is PrettyUI's own flag (PrettyUI v1.3.0 internal);
+-- the scrim. combo.open is PrettyUI's own flag (PrettyUI 1.4.0 internal);
 -- without it (nil) lists just don't close on a click elsewhere.
 -- The scrim only shows when a list OPENS, so if _Close is missing and a
 -- scrim click can't close the list, the scrim still goes away.
@@ -461,7 +461,7 @@ function gridtoolbar.destroy()
         pcall(function() count:Destroy() end)
     end
     if contextRegistered then
-        -- prettyui.Tooltip.unregisterContext (PrettyUI v1.3.0 internal), see registerContext.
+        -- prettyui.Tooltip.unregisterContext (PrettyUI 1.4.0 internal), see registerContext.
         pcall(function() prettyui.Tooltip.unregisterContext(window.root) end)
     end
     window, handlers = nil, nil

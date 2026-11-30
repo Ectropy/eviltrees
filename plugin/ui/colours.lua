@@ -5,7 +5,7 @@
     looks the same everywhere. All are 0xRRGGBBAA (red, green, blue, alpha;
     FF = solid). Only data and one small function: no game API calls.
 
-    Where a colour is "PrettyUI's", it is copied from PrettyUI v1.3.0's own
+    Where a colour is "PrettyUI's", it is copied from PrettyUI 1.4.0's own
     widgets (it has no public palette), so we match its look: warm browns
     and golds rather than cool greys.
 ]]
