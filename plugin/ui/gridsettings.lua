@@ -15,11 +15,14 @@
          makes the client draw a Settings icon (Plugin Hub > Manage). When
          the player clicks it, the client hands us an empty layer
          (Event.SettingsLayerReady, see main.lua) and gridsettings.fillHub
-         fills it with a PrettyUI SimpleView, like the ribbon page. The
-         client clears the layer itself before each event.
+         fills it. The client clears the layer itself before each event.
       2. A gear in the world grid's title bar, next to the close button
          (gridsettings.attach). It opens a page that covers the grid; the
          gear is underlined while it is open, and a second click closes it.
+
+    Both pages are a PrettyUI SimpleView filled by the same function
+    (addSettings), so they look the same and PrettyUI stacks the titles
+    and radios.
 
     Both pages stay in step: a choice made on one shows on the other at
     once (gridsettings.showChoice, called by ui/grid.lua).
@@ -67,10 +70,6 @@ local UNDERLINE_Y = GEAR_Y + GEAR_SIZE + 2  -- just under the gear (near the tit
 local DRAG_GAP = 2              -- between the end of the drag strip and the gear
 local TITLE_HEIGHT = 32         -- PrettyUI's title bar
 local TITLE_WIDTH = -80         -- the title text's width (window width - 80), so it doesn't run under the gear
-local PAD = 10                  -- inside the page
-local HEADING_HEIGHT = 20
-local RADIO_ROW = 22            -- one choice in a PrettyUI RadioButton (its ROW_HEIGHT)
-local SECTION_GAP = 10          -- between one setting's radio and the next heading
 local PAGE_BG = 0x1B1814FF      -- solid, close to the window's own background
 
 -------------------------------------------------------------------------------
@@ -80,7 +79,7 @@ local PAGE_BG = 0x1B1814FF      -- solid, close to the window's own background
 local window = nil          -- the grid's PrettyUI Window, while the gear exists
 local gear = nil            -- the gear SpriteButton
 local underline = nil       -- the gold line under the gear, shown while the page is open
-local page = nil            -- the page's parts: { root, radios = { lines = radio, card = radio } }
+local page = nil            -- the page's parts: { root, view, radios = { lines = radio, card = radio } }
 local handlers = nil        -- { get, onPick, onOpen } from attach
 local hubRadios = {}        -- the radios on the client's settings page, once it has been opened: hubRadios.card, ...
 
@@ -114,25 +113,42 @@ local function pick(onPick, group, value)
     end
 end
 
--- How tall the grid's settings page needs to be: each setting's heading
--- and radio, and the gaps (as buildPage stacks them). ui/grid.lua keeps
--- the window at least this tall inside.
-function gridsettings.pageHeight()
-    local height = PAD
+-- Adds every setting to view (a PrettyUI SimpleView), in order: its
+-- title, then its radio. get(group) is the choice to show for a setting
+-- (get("lines") is "two" or "one", get("card") is "top", "left" or
+-- "right"); onPick(group, value) is called when the player picks one.
+-- Returns the radios by group (radios.lines, radios.card), kept so a
+-- choice made somewhere else can show on them too.
+local function addSettings(view, get, onPick)
+    local radios = {}
+    -- ipairs walks SETTINGS in order, like for...of; "_" ignores the index.
     for _, setting in ipairs(SETTINGS) do
-        height = height + HEADING_HEIGHT + 2 + #setting.entries * RADIO_ROW + SECTION_GAP
+        local group = setting.group     -- a fresh local per setting, so each onChange below keeps its own
+        view:AddTitle(setting.title)
+        -- onChange(radio, value) runs when the player picks a choice.
+        radios[group] = view:AddRadioButton(choicesOf(setting.entries), {
+            selectedValue = get(group),
+            onChange = function(_, value) pick(onPick, group, value) end,
+        })
     end
-    return height
+    return radios
+end
+
+-- How tall the grid's settings page needs to be: the height of what its
+-- view holds (PrettyUI adds it up as it stacks them), or 0 before the
+-- page is built. ui/grid.lua keeps the window at least this tall inside.
+function gridsettings.pageHeight()
+    if page == nil then
+        return 0
+    end
+    return page.view.contentHeight
 end
 
 -------------------------------------------------------------------------------
 -- 1. The client's settings page
 -------------------------------------------------------------------------------
 
--- Fills the client's settings layer. get(group) is the choice to show
--- for a setting (get("lines") is "two" or "one", get("card") is "top",
--- "left" or "right"); onPick(group, value) is called when the player
--- picks one.
+-- Fills the client's settings layer (get and onPick: see addSettings).
 function gridsettings.fillHub(layer, get, onPick)
     local view = prettyui.SimpleView.new(layer, {
         categoryID = "auto",    -- PrettyUI picks free component IDs (its "Component IDs" docs)
@@ -141,18 +157,7 @@ function gridsettings.fillHub(layer, get, onPick)
         width = (layer.width or 300) - 2 * MARGIN,
         height = (layer.height or 400) - 2 * MARGIN,
     })
-    hubRadios = {}
-    -- ipairs walks SETTINGS in order, like for...of; "_" ignores the index.
-    for _, setting in ipairs(SETTINGS) do
-        local group = setting.group     -- a fresh local per setting, so each onChange below keeps its own
-        view:AddTitle(setting.title)
-        -- onChange(radio, value) runs when the player picks a choice. Kept,
-        -- so a choice made on the grid's page can show here too.
-        hubRadios[group] = view:AddRadioButton(choicesOf(setting.entries), {
-            selectedValue = get(group),
-            onChange = function(_, value) pick(onPick, group, value) end,
-        })
-    end
+    hubRadios = addSettings(view, get, onPick)
     return view
 end
 
@@ -170,27 +175,12 @@ local function buildPage(left, top)
     root.clickthrough = false                       -- takes the mouse, so the cells under it don't
     parts.rectangle(root, true, PAGE_BG)
 
-    -- Each setting: a gold heading, then its radio, stacked downwards.
-    local radios = {}
-    local y = PAD
-    for _, setting in ipairs(SETTINGS) do
-        local group = setting.group
-        local heading = parts.text(root, PAD, y, 0, HEADING_HEIGHT, nil, id.Font.MUSEO_SANS_13PT_BOLD)
-        heading:SetSize(-2 * PAD, HEADING_HEIGHT, 1.0, 0)
-        heading.content = setting.title
-        heading.rgba = colours.GOLD
-        y = y + HEADING_HEIGHT + 2
-
-        radios[group] = prettyui.RadioButton.new(root, choicesOf(setting.entries), {
-            x = PAD, y = y,
-            width = -2 * PAD, widthAnchor = 1.0,        -- as wide as the page
-            selectedValue = handlers.get(group),
-            onChange = function(_, value) pick(handlers.onPick, group, value) end,
-        })
-        -- #setting.entries is the number of choices (# is a list's length).
-        y = y + #setting.entries * RADIO_ROW + SECTION_GAP
-    end
-    page = { root = root, radios = radios }
+    -- The settings, in a view that fills the page (width and height 0
+    -- with anchors 1.0: the page's size + 0).
+    local view = prettyui.SimpleView.new(root, {
+        x = 0, y = 0, width = 0, height = 0, widthAnchor = 1.0, heightAnchor = 1.0,
+    })
+    page = { root = root, view = view, radios = addSettings(view, handlers.get, handlers.onPick) }
 end
 
 -- The gear and its underline, on the window, anchored to its right edge
@@ -304,6 +294,9 @@ function gridsettings.detach()
         pcall(function() underline:Destroy() end)
     end
     if page ~= nil then
+        -- The view first: it also forgets what PrettyUI keeps about it
+        -- (its scrolling and tooltips), which removing the page wouldn't.
+        pcall(function() page.view:Destroy() end)
         pcall(function() page.root:Destroy() end)
     end
     window, gear, underline, page, handlers = nil, nil, nil, nil, nil

@@ -155,32 +155,36 @@ prettyui = {
     if name == "SETTINGS" then gearButton = button end
     return button
   end },
-  -- A radio: click(value) is the player picking a choice.
-  RadioButton = { new = function(parent, choices, options)
-    local box = { choices = choices, options = options, value = options.selectedValue }
-    box.root = newComponent("Radio", parent)
-    function box:SetSelectedValue(value, notify)
-      self.value = value
-      if notify ~= false then self.options.onChange(self, value) end
-    end
-    function box:click(value) if value ~= self.value then self:SetSelectedValue(value) end end
-    -- Which setting it is, by its first choice.
-    if choices[1].value == "top" then cardRadio = box else radio = box end
-    return box
-  end },
-  -- The client's settings page's view: records its titles and radios, in
-  -- order (see ui/gridsettings.lua).
+  -- A settings page's view (see ui/gridsettings.lua): records its titles
+  -- and radios, in order, and stacks them as PrettyUI would (here: 10 at
+  -- the top, a title 22, a radio 22 a choice and 10 under it), adding up
+  -- contentHeight. A radio's click(value) is the player picking a choice.
   SimpleView = { new = function(parent, options)
-    local view = { parent = parent, options = options, titles = {}, choices = {}, radios = {}, controls = {} }
-    function view:AddTitle(text) self.titles[#self.titles + 1] = text end
+    local view = { parent = parent, options = options, titles = {}, choices = {}, radios = {}, controls = {},
+      contentHeight = 10 }
+    function view:AddTitle(text)
+      self.titles[#self.titles + 1] = text
+      self.contentHeight = self.contentHeight + 22
+    end
     function view:AddRadioButton(choices, radioOptions)
       local index = #self.radios + 1
       self.choices[index], self.radios[index] = choices, radioOptions
-      local control = { value = radioOptions.selectedValue }
-      function control:SetSelectedValue(value) self.value = value end
+      local control = { view = self, y = self.contentHeight, options = radioOptions, value = radioOptions.selectedValue }
+      function control:SetSelectedValue(value, notify)
+        self.value = value
+        if notify ~= false then self.options.onChange(self, value) end
+      end
+      function control:click(value) if value ~= self.value then self:SetSelectedValue(value) end end
       self.controls[index] = control
+      self.contentHeight = self.contentHeight + 22 * #choices + 10
+      -- The grid's page (on a Layer, unlike the client's): which setting
+      -- it is, by its first choice.
+      if parent.kind == "Layer" then
+        if choices[1].value == "top" then cardRadio = control else radio = control end
+      end
       return control
     end
+    function view:Destroy() self.destroyed = true end
     return view
   end },
   Window = { new = function(_, options)
@@ -910,7 +914,7 @@ check("S8 left alone during a drag", window.titleDrag.width, 1920)
 window.dragFeedback = nil
 grid.onLogic()
 -- The page: opens over the grid, the gear underlined, the saved choice shown.
-local gearPage = radio.root.parent
+local gearPage = radio.view.parent
 local function gearUnderline()
   return lastComponent(function(c) return c.kind == "Rectangle" and c.parent == window.root and c.fill == true end)
 end
@@ -928,7 +932,7 @@ pickLines("two")                -- on the client's page, while the grid's page i
 check("S14 client's choice shows on the grid's page", radio.value, "two")
 radio:click("one")              -- and back, on the grid's page
 check("S15 grid's choice shows on the client's page", settings.controls[1].value, "one")
-check("S16 the page has the card's setting too, under the lines'", cardRadio.root.parent == gearPage and cardRadio.options.y > radio.options.y
+check("S16 the page has the card's setting too, under the lines'", cardRadio.view == radio.view and cardRadio.y > radio.y
   and cardRadio.value, "top")
 gearButton.action()
 
@@ -994,7 +998,7 @@ update()
 check("SB13b can't be made narrower", window.root.width, 477)
 -- Nor shorter than the sidebar (the card, the toolbar under it and the
 -- margins: 32 + 6 + 96 + 6 + toolbar + 6 + 8), or the settings page
--- (32 + 10 + (22 + 44 + 10) + (22 + 66 + 10) + 8 = 224).
+-- (32 + the fake view's 10 + (22 + 44 + 10) + (22 + 66 + 10) + 8 = 224).
 local toolbarRows = treeButton().y + 20 - 140
 check("SB13c minimum height fits the sidebar", window.minHeight, math.max(224, 32 + 6 + 96 + 6 + toolbarRows + 6 + 8))
 window:SetSize(500, 400)
@@ -1177,8 +1181,10 @@ update()
 check("Y12 then every world shows", shownWorlds(), "1,2,3,4,5,6,204")
 check("Y13 dropdowns removed", sortCombo.destroyed, true)
 local lastGear = gearButton
+local lastPageView = radio.view
 grid.destroy()
 check("Y14 gear removed with the window", lastGear.destroyed, true)
+check("Y14b the settings page's view too", lastPageView.destroyed, true)
 
 ---------------------------------------------------------------- which picture (ui/icons.lua)
 local icons = require("ui/icons")

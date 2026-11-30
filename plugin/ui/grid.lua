@@ -1395,8 +1395,8 @@ local function createWindow()
     end
     buildNotice()
     buildToolbar(parent)
+    attachSettings()            -- before arrange: the window's minimum height needs the page's
     arrange()                   -- the card, arrows, toolbar and scroll area in their places
-    attachSettings()
     return true
 end
 
