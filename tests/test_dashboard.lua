@@ -9,6 +9,13 @@ local function check(label, actual, expected)
   else failures = failures + 1; print("FAIL " .. label .. ": got " .. tostring(actual) .. ", expected " .. tostring(expected)) end
 end
 
+-- The card's wrapping asks the game for a line count: here, every letter
+-- is 7 wide, in any font (a metatable's __index answers every font name).
+local fakeFont = {
+  GetStringLineCount = function(_, text, width) return math.ceil(#text * 7 / width) end,
+}
+config = { Font = setmetatable({}, { __index = function() return fakeFont end }) }
+
 ---------------------------------------------------------------- fake PrettyUI
 -- Records every component added, so the test can read the "screen".
 local views = {}            -- every SimpleView created, newest last

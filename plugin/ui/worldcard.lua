@@ -143,9 +143,8 @@ end
 
 -- How many lines a text needs when it wraps at width, in the font called
 -- fontName. The game counts them for us (config.Font.<name>:
--- GetStringLineCount, as PrettyUI uses for its own texts). If that isn't
--- there, we estimate from the text's width, or from 7 units a letter.
--- pcall is try/catch: it returns false if the call threw.
+-- GetStringLineCount, the same call PrettyUI's own texts wrap with).
+-- pcall is try/catch: it returns false if the call threw (then 1 line).
 local function lineCount(fontName, text, width)
     if text == "" or width == nil or width <= 0 then
         return 1
@@ -154,13 +153,7 @@ local function lineCount(fontName, text, width)
         return config.Font[fontName]:GetStringLineCount(text, width, false, false, false)
     end)
     if not (ok and type(count) == "number") then
-        local okWidth, textWidth = pcall(function()
-            return config.Font[fontName]:GetStringWidth(text, false)
-        end)
-        if not (okWidth and type(textWidth) == "number") then
-            textWidth = #text * 7           -- #text is the text's length
-        end
-        count = math.ceil(textWidth / width)    -- rounds up
+        return 1
     end
     -- At least 1, at most MAX_LINES (like Math.min / Math.max in JS).
     return math.max(1, math.min(MAX_LINES, math.floor(count)))

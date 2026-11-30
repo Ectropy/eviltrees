@@ -42,11 +42,15 @@ ui = {
 -- 20 (icon slot) + 24 ("w204") + 6 (gap) + 84 + 3 = 137 wide. While a tree
 -- type is known, the widest one on show needs room too: "Willow" (36) + a
 -- gap (6) = 179, or only "Oak" (18) + 6 = 161.
+-- The card's wrapping asks the game for a line count: here, the text's
+-- width over the room it has, rounded up.
+local function textWidth(text)
+  local _, eights = string.gsub(text, "8", "8")       -- gsub's second result: how many it replaced
+  return #text * 6 + eights * 14
+end
 config = { Font = { MUSEO_SANS_11PT_REGULAR = {
-  GetStringWidth = function(_, text)
-    local _, eights = string.gsub(text, "8", "8")     -- gsub's second result: how many it replaced
-    return #text * 6 + eights * 14
-  end,
+  GetStringWidth = function(_, text) return textWidth(text) end,
+  GetStringLineCount = function(_, text, width) return math.ceil(textWidth(text) / width) end,
 } } }
 
 local windows = {}          -- every Window created
