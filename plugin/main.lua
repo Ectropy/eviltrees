@@ -681,7 +681,8 @@ end))
 -- ("hasSettingsIcon" in plugin.json); this fires each time the player opens
 -- it, with an empty layer to fill.
 Event.SettingsLayerReady.Subscribe("evilTrees", safe.handler("SettingsLayerReady", function(event)
-    gridsettings.fillHub(event.component, grid.choice, grid.setChoice)
+    -- errorlog.lines() is the latest error (or nil), shown under the settings.
+    gridsettings.fillHub(event.component, grid.choice, grid.setChoice, errorlog.lines(), errorlog.clear)
 end))
 
 -------------------------------------------------------------------------------

@@ -161,10 +161,23 @@ prettyui = {
   -- contentHeight. A radio's click(value) is the player picking a choice.
   SimpleView = { new = function(parent, options)
     local view = { parent = parent, options = options, titles = {}, choices = {}, radios = {}, controls = {},
-      contentHeight = 10 }
+      texts = {}, buttons = {}, contentHeight = 10 }
     function view:AddTitle(text)
       self.titles[#self.titles + 1] = text
       self.contentHeight = self.contentHeight + 22
+    end
+    function view:AddText(text)
+      local label = { content = text }
+      self.texts[#self.texts + 1] = label
+      self.contentHeight = self.contentHeight + 24
+      return label
+    end
+    function view:AddSimpleButton(content, action)
+      local button = { content = content, action = action }
+      function button:SetDisabled(disabled) self.disabled = disabled end
+      self.buttons[#self.buttons + 1] = button
+      self.contentHeight = self.contentHeight + 30
+      return button
     end
     function view:AddRadioButton(choices, radioOptions)
       local index = #self.radios + 1
@@ -1264,6 +1277,21 @@ check("L4 sapling: oak sapling item", picture("sapling", nil), "item 5370")
 check("L5 dead: skull", picture("dead", "willow"), "sprite 33098")
 check("L6 spawn: timer", picture("timer", nil), "sprite 10432")
 check("L7 nothing", picture(nil, nil), "nil nil")
+
+---------------------------------------------------------------- the client's settings page: the last error
+-- (Last in this file: filling the client's page again moves the radios that
+-- the settings tests above check onto the new page.)
+check("X1 no error, no section", #settings.titles .. "," .. #settings.texts .. "," .. #settings.buttons, "2,0,0")
+local cleared = 0
+local errorLines = { "Evil Trees v0.1.0, world 204, 2026-12-14 21:03:05 UTC", "Error in Logic, once. Errors that session: 1", "ui/grid.lua:1: boom" }
+local errorPage = gridsettings.fillHub({ width = 300, height = 200 }, grid.choice, grid.setChoice, errorLines,
+  function() cleared = cleared + 1 end)
+check("X2 under the settings", table.concat(errorPage.titles, ","), "Cells,World card,Last error")
+check("X3 a note, then the lines", #errorPage.texts .. "|" .. errorPage.texts[2].content .. "|" .. errorPage.texts[4].content,
+  "4|Evil Trees v0.1.0, world 204, 2026-12-14 21:03:05 UTC|ui/grid.lua:1: boom")
+errorPage.buttons[1].action()
+check("X4 Clear", cleared .. "," .. errorPage.texts[2].content .. "," .. errorPage.texts[3].content .. ","
+  .. tostring(errorPage.buttons[1].disabled), "1,Cleared.,,true")
 
 print(string.format("%d passed, %d failed", passes, failures))
 if failures > 0 then error("tests failed") end

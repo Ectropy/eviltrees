@@ -16,6 +16,9 @@
          the player clicks it, the client hands us an empty layer
          (Event.SettingsLayerReady, see main.lua) and gridsettings.fillHub
          fills it. The client clears the layer itself before each event.
+         If the plugin has hit an error, this page also shows it under the
+         settings (core/errorlog.lua), for the player to send to the
+         author, with a Clear button.
       2. A gear in the world grid's title bar, next to the close button
          (gridsettings.attach). It opens a page that covers the grid; the
          gear is underlined while it is open, and a second click closes it.
@@ -148,8 +151,39 @@ end
 -- 1. The client's settings page
 -------------------------------------------------------------------------------
 
+-- Adds the latest error to view: a note for the player, the error's lines
+-- (errorLines, a list of texts), and a Clear button that calls onClear.
+local function addError(view, errorLines, onClear)
+    view:AddTitle("Last error")
+    view:AddText("Evil Trees ran into a problem. If something isn't working right, please send a "
+        .. "screenshot of this to the plugin's author (see its page on mod.io).")
+    local texts = {}
+    for index, line in ipairs(errorLines) do
+        texts[index] = view:AddText(line)
+    end
+    -- Declared first, then set, so the click function below can use it
+    -- (like "let button; button = ..." in JS): inside its own
+    -- "local button = ..." line, the name isn't in scope yet.
+    local button = nil
+    button = view:AddSimpleButton("Clear", function()
+        local ok, err = pcall(onClear)
+        if not ok then
+            log("[error] settings: " .. tostring(err))
+            return
+        end
+        -- Show that it's gone. (The page is built again each time it opens,
+        -- and then has no error to show.)
+        for index, text in ipairs(texts) do
+            text.content = (index == 1) and "Cleared." or ""
+        end
+        button:SetDisabled(true)
+    end)
+end
+
 -- Fills the client's settings layer (get and onPick: see addSettings).
-function gridsettings.fillHub(layer, get, onPick)
+-- errorLines and onClear: the latest error, or nil if there is none (see
+-- addError).
+function gridsettings.fillHub(layer, get, onPick, errorLines, onClear)
     local view = prettyui.SimpleView.new(layer, {
         categoryID = "auto",    -- PrettyUI picks free component IDs (its "Component IDs" docs)
         x = MARGIN,
@@ -158,6 +192,9 @@ function gridsettings.fillHub(layer, get, onPick)
         height = (layer.height or 400) - 2 * MARGIN,
     })
     hubRadios = addSettings(view, get, onPick)
+    if errorLines ~= nil then
+        addError(view, errorLines, onClear)
+    end
     return view
 end
 
