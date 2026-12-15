@@ -166,8 +166,9 @@ prettyui = {
       self.titles[#self.titles + 1] = text
       self.contentHeight = self.contentHeight + 22
     end
-    function view:AddText(text)
-      local label = { content = text }
+    function view:AddText(value)
+      -- PrettyUI takes a text, or a table of options with the text in .text.
+      local label = { content = type(value) == "table" and value.text or value }
       self.texts[#self.texts + 1] = label
       self.contentHeight = self.contentHeight + 24
       return label
@@ -1287,11 +1288,13 @@ local errorLines = { "Evil Trees v0.1.0, world 204, 2026-12-14 21:03:05 UTC", "E
 local errorPage = gridsettings.fillHub({ width = 300, height = 200 }, grid.choice, grid.setChoice, errorLines,
   function() cleared = cleared + 1 end)
 check("X2 under the settings", table.concat(errorPage.titles, ","), "Cells,World card,Last error")
-check("X3 a note, then the lines", #errorPage.texts .. "|" .. errorPage.texts[2].content .. "|" .. errorPage.texts[4].content,
-  "4|Evil Trees v0.1.0, world 204, 2026-12-14 21:03:05 UTC|ui/grid.lua:1: boom")
+check("X3 a note, where to report, then the lines", #errorPage.texts .. "|" .. errorPage.texts[2].content .. "|"
+  .. errorPage.texts[3].content .. "|" .. errorPage.texts[5].content,
+  "5|github.com/Ectropy/eviltrees/issues|Evil Trees v0.1.0, world 204, 2026-12-14 21:03:05 UTC|ui/grid.lua:1: boom")
 errorPage.buttons[1].action()
-check("X4 Clear", cleared .. "," .. errorPage.texts[2].content .. "," .. errorPage.texts[3].content .. ","
+check("X4 Clear", cleared .. "," .. errorPage.texts[3].content .. "," .. errorPage.texts[4].content .. ","
   .. tostring(errorPage.buttons[1].disabled), "1,Cleared.,,true")
+check("X5 where to report stays", errorPage.texts[2].content, "github.com/Ectropy/eviltrees/issues")
 
 print(string.format("%d passed, %d failed", passes, failures))
 if failures > 0 then error("tests failed") end

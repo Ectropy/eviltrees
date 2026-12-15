@@ -17,8 +17,8 @@
          (Event.SettingsLayerReady, see main.lua) and gridsettings.fillHub
          fills it. The client clears the layer itself before each event.
          If the plugin has hit an error, this page also shows it under the
-         settings (core/errorlog.lua), for the player to send to the
-         author, with a Clear button.
+         settings (core/errorlog.lua), asking the player to report it as a
+         GitHub issue, with a Clear button.
       2. A gear in the world grid's title bar, next to the close button
          (gridsettings.attach). It opens a page that covers the grid; the
          gear is underlined while it is open, and a second click closes it.
@@ -74,6 +74,10 @@ local DRAG_GAP = 2              -- between the end of the drag strip and the gea
 local TITLE_HEIGHT = 32         -- PrettyUI's title bar
 local TITLE_WIDTH = -80         -- the title text's width (window width - 80), so it doesn't run under the gear
 local PAGE_BG = 0x1B1814FF      -- solid, close to the window's own background
+
+-- Where players report problems. Shown as text to type in (the plugin
+-- can't open a browser), so without "https://".
+local ISSUES_URL = "github.com/Ectropy/eviltrees/issues"
 
 -------------------------------------------------------------------------------
 -- State (one grid window at a time)
@@ -151,12 +155,14 @@ end
 -- 1. The client's settings page
 -------------------------------------------------------------------------------
 
--- Adds the latest error to view: a note for the player, the error's lines
--- (errorLines, a list of texts), and a Clear button that calls onClear.
+-- Adds the latest error to view: a note for the player, where to report
+-- it, the error's lines (errorLines, a list of texts), and a Clear button
+-- that calls onClear.
 local function addError(view, errorLines, onClear)
     view:AddTitle("Last error")
-    view:AddText("Evil Trees ran into a problem. If something isn't working right, please send a "
-        .. "screenshot of this to the plugin's author (see its page on mod.io).")
+    view:AddText("Evil Trees ran into a problem. If something isn't working right, please open an "
+        .. "issue on GitHub, with a screenshot of this:")
+    view:AddText({ text = ISSUES_URL, colour = colours.GOLD })     -- gold, like a link
     local texts = {}
     for index, line in ipairs(errorLines) do
         texts[index] = view:AddText(line)
