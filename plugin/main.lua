@@ -59,6 +59,7 @@ local parser = require("core/parser")
 local worldstate = require("core/worldstate")
 local location = require("core/location")
 local capturelog = require("core/capturelog")
+local errorlog = require("core/errorlog")
 local currentWorld = require("capture/currentworld")
 local dialogue = require("capture/dialogue")
 local examine = require("capture/examine")
@@ -82,6 +83,13 @@ local SAVE_EVERY_TICKS = 8      -- server ticks (~0.6 s each), so a save at most
 local PANEL_EVERY_TICKS = 50    -- logic ticks (50 per second), so the panel updates once a second
 
 local serverTicks = 0
+
+-- Keep each event handler's error (see core/safe.lua) with the time and the
+-- world, so it can be saved and read later (core/errorlog.lua).
+errorlog.version = VERSION
+safe.setOnError(function(where, message)
+    errorlog.record(where, message, clock.now(), currentWorld.number)
+end)
 
 -------------------------------------------------------------------------------
 -- Start-up: load saved data
@@ -263,7 +271,8 @@ local function debugLines(scouted)
     local lines = {
         "World " .. worldText .. "  |  " .. clock.formatUtc(clock.now()) .. " UTC (" .. clockState .. ")"
             .. "  |  saved " .. savedText,
-        "v" .. VERSION .. "  |  prev " .. previousText .. "  |  chat " .. (chat.hasAccess() and "on" or "off"),
+        "v" .. VERSION .. "  |  prev " .. previousText .. "  |  chat " .. (chat.hasAccess() and "on" or "off")
+            .. "  |  errors " .. errorlog.count,
         "This world: " .. shorten(describeRecord(store.worlds[currentWorld.number or -1]), 110),
         "Scouted " .. scouted .. " / " .. worlds.count .. " worlds. Other worlds:",
     }
@@ -627,6 +636,7 @@ Event.ServerLogic.Subscribe("evilTrees", safe.handler("ServerLogic", function()
     if serverTicks % SAVE_EVERY_TICKS == 0 then
         store.saveIfChanged(clock.now())
         capturelog.saveIfChanged()
+        errorlog.saveIfChanged()
     end
 end))
 
@@ -677,6 +687,7 @@ refreshPanel()
 function PluginShutdown()
     store.saveNow(clock.now())
     capturelog.saveIfChanged()
+    errorlog.saveIfChanged()
     dashboard.destroy()
     grid.destroy()
 end

@@ -231,5 +231,12 @@ check("M9 log shows the alert", saved.captureLog ~= nil and string.find(saved.ca
 check("M5 no errors", #errors, 0)
 for _, e in ipairs(errors) do print(e) end
 
+-- An error in a handler is logged, and saved as "lastError" with the next
+-- regular save (every 8 server ticks).
+handlers.Logic(nil)                 -- clock.onLogic can't read a missing event
+server(8)
+check("E1 one error logged", #errors, 1)
+check("E2 error saved", saved.lastError ~= nil and string.find(saved.lastError, ": error in Logic, once,", 1, true) ~= nil, true)
+
 print(string.format("%d passed, %d failed", passes, failures))
 if failures > 0 then error("tests failed") end
