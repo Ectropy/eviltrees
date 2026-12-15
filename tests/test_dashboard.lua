@@ -259,6 +259,11 @@ check("D5 off: back to the real data", sampled, storedBefore)
 grid.restore({ open = 0 })           -- closed again (toggle would open it: no window was made)
 grid.update = realUpdate
 
+---------------------------------------------------------------- Fake error (debug)
+-- Clicked at the end of this file, where errors are expected.
+local fakeErrorButton = button("Fake error")
+check("D6 fake error button", fakeErrorButton ~= nil, true)
+
 check("Z1 no errors so far", #errors, 0)
 for _, e in ipairs(errors) do print(e) end
 
@@ -273,6 +278,12 @@ check("P3 no further build attempts", #errors, 1)
 
 PluginShutdown()
 check("Z2 no further errors", #errors, 1)
+
+-- The Fake error button: logged and saved like a real handler's error.
+fakeErrorButton.extra()
+check("F1 logged", #errors == 2 and string.find(errors[2], "[error] in FakeError", 1, true) ~= nil, true)
+PluginShutdown()                     -- saves it
+check("F2 saved", game.saved.lastError ~= nil and string.find(game.saved.lastError, "Error in FakeError, once.", 1, true) ~= nil, true)
 
 print(string.format("%d passed, %d failed", passes, failures))
 if failures > 0 then error("tests failed") end

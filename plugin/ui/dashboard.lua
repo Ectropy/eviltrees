@@ -55,6 +55,7 @@ local debugClock = nil      -- the debug section's first line, updated in place
 local onClear = nil         -- function(worldNumber), set by main.lua
 local onToggleGrid = nil    -- function(), set by main.lua
 local onToggleSample = nil  -- function(), set by main.lua (debug only)
+local onFakeError = nil     -- function(), set by main.lua (debug only)
 
 -- Removes the view (if any). Destroy can fail if the page was already
 -- closed and its components are gone; that's fine, we drop it either way.
@@ -88,6 +89,12 @@ end
 -- off (a button in the debug section).
 function dashboard.setOnToggleSample(fn)
     onToggleSample = fn
+end
+
+-- main.lua gives the function that throws a made-up error (a button in the
+-- debug section).
+function dashboard.setOnFakeError(fn)
+    onFakeError = fn
 end
 
 -- Asks "are you sure?" before clearing, since it can't be undone.
@@ -157,6 +164,12 @@ local function build(scouted, cell, debugLines)
                 onToggleSample()
             end
         end, { tooltip = "Fill the world grid with random made-up data (not saved). Click again for the real data." })
+        view:AddSimpleButton("Fake error", function()
+            if onFakeError ~= nil then
+                onFakeError()
+            end
+        end, { tooltip = "Throw a made-up error, as a broken event handler would. It shows on the client's "
+                .. "settings page (Plugin Hub > Manage > Settings icon)." })
         for index, line in ipairs(debugLines) do
             local text = view:AddText({ text = line, colour = colours.PLACE, maxLines = (index == 1) and 1 or 0 })
             if index == 1 then

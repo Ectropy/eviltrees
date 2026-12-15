@@ -388,6 +388,14 @@ dashboard.setOnToggleSample(function()
     refreshPanel()
 end)
 
+-- The debug section's "Fake error" button: an error thrown inside
+-- safe.handler, like a broken event handler's, so its whole path can be
+-- checked: the console line, "errors N" in the debug line, the saved
+-- "lastError", and the client's settings page.
+dashboard.setOnFakeError(safe.handler("FakeError", function()
+    error("a made-up error from the debug section's Fake error button")
+end))
+
 -- The dashboard's "Clear world" button (after the player confirms).
 dashboard.setOnClear(function(number)
     if worldstate.clearWorld(store.worlds, number) then
