@@ -160,8 +160,13 @@ prettyui = {
   -- the top, a title 22, a radio 22 a choice and 10 under it), adding up
   -- contentHeight. A radio's click(value) is the player picking a choice.
   SimpleView = { new = function(parent, options)
+    -- PrettyUI 1.4.0's rule: a SimpleView can't sit on a Layer we made.
+    if parent.kind == "Layer" then
+      error("PrettyUI: this parent cannot host a content container.")
+    end
     local view = { parent = parent, options = options, titles = {}, choices = {}, radios = {}, controls = {},
       texts = {}, buttons = {}, contentHeight = 10 }
+    view.root = newComponent("ViewRoot", parent)
     function view:AddTitle(text)
       self.titles[#self.titles + 1] = text
       self.contentHeight = self.contentHeight + 22
@@ -191,9 +196,9 @@ prettyui = {
       function control:click(value) if value ~= self.value then self:SetSelectedValue(value) end end
       self.controls[index] = control
       self.contentHeight = self.contentHeight + 22 * #choices + 10
-      -- The grid's page (on a Layer, unlike the client's): which setting
-      -- it is, by its first choice.
-      if parent.kind == "Layer" then
+      -- The grid's page (on the window, unlike the client's): which
+      -- setting it is, by its first choice.
+      if parent.isWindowRoot then
         if choices[1].value == "top" then cardRadio = control else radio = control end
       end
       return control
@@ -203,7 +208,7 @@ prettyui = {
   end },
   Window = { new = function(_, options)
     local window = { options = options, title = options.title, overlays = {} }
-    window.root = { width = options.width, height = options.height, x = options.x, y = options.y }
+    window.root = { width = options.width, height = options.height, x = options.x, y = options.y, isWindowRoot = true }
     window.minWidth, window.minHeight = options.minWidth, options.minHeight
     window.resize = { minWidth = options.minWidth, minHeight = options.minHeight }
     window.content = newComponent("Content")
@@ -931,18 +936,27 @@ check("S8 left alone during a drag", window.titleDrag.width, 1920)
 window.dragFeedback = nil
 grid.onLogic()
 -- The page: opens over the grid, the gear underlined, the saved choice shown.
-local gearPage = radio.view.parent
+-- Its view is on the window (PrettyUI won't put one on our Layer), in
+-- front of its background Layer; the two show and hide together.
+local gearPage = radio.view.root
+local gearBackground = lastComponent(function(c) return c.kind == "Layer" and c.parent == window.root and c.clickthrough == false end)
 local function gearUnderline()
   return lastComponent(function(c) return c.kind == "Rectangle" and c.parent == window.root and c.fill == true end)
 end
-check("S9 page and underline hidden", tostring(gearPage.hidden) .. "," .. tostring(gearUnderline().hidden), "true,true")
+check("S9 page and underline hidden", tostring(gearPage.hidden) .. "," .. tostring(gearBackground.hidden) .. ","
+  .. tostring(gearUnderline().hidden), "true,true,true")
+check("S9b view on the window, over the inside", tostring(radio.view.parent == window.root) .. ","
+  .. radio.view.options.x .. "," .. radio.view.options.y .. "," .. radio.view.options.widthAnchor, "true," .. gearBackground.x .. "," .. gearBackground.y .. ",1.0")
 sortCombo.open = true
 gearButton.action()
-check("S10 gear opens the page, underlined", tostring(gearPage.hidden) .. "," .. tostring(gearUnderline().hidden), "false,false")
+check("S10 gear opens the page, underlined", tostring(gearPage.hidden) .. "," .. tostring(gearBackground.hidden) .. ","
+  .. tostring(gearUnderline().hidden), "false,false,false")
+check("S10b view in front of the background", (gearPage.raised or 0) > 0 and (gearBackground.raised or 0) > 0, true)
 check("S11 open list closed", sortCombo.open, false)
 check("S12 page shows the saved choice", radio.value, "one")
 gearButton.action()
-check("S13 gear again closes it", tostring(gearPage.hidden) .. "," .. tostring(gearUnderline().hidden), "true,true")
+check("S13 gear again closes it", tostring(gearPage.hidden) .. "," .. tostring(gearBackground.hidden) .. ","
+  .. tostring(gearUnderline().hidden), "true,true,true")
 -- The two pages stay in step: a choice on one shows on the other.
 gearButton.action()
 pickLines("two")                -- on the client's page, while the grid's page is open

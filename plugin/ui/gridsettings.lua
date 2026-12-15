@@ -49,10 +49,16 @@
         alone. window.titleDrag and window.dragFeedback are PrettyUI's own
         (PrettyUI 1.4.0 internals): without them the gear is still
         drawn, but the title bar may take its clicks.
-      - The page is a Layer on the window with a solid background, in front
-        of the card, toolbar and cells, so it hides them and takes the
-        mouse. Nothing under it is hidden or changed, so closing it just
-        hides the page.
+      - The page is two things on the window, shown and hidden together: a
+        Layer with a solid background, in front of the card, toolbar and
+        cells, so it hides them and takes the mouse; and in front of that,
+        the SimpleView with the settings. Nothing under them is hidden or
+        changed, so closing the page just hides them.
+      - The SimpleView sits on window.root, not on the background Layer:
+        PrettyUI 1.4.0 only lets a SimpleView sit on a window's root or
+        content, a view's content, or a layer the client gives us (on a
+        Layer we made, it throws "this parent cannot host a content
+        container").
 ]]
 
 local filters = require("core/filters")
@@ -211,6 +217,7 @@ end
 -- Builds the page, hidden. left / top: where the window's inside starts
 -- (its side border, and the title bar's height).
 local function buildPage(left, top)
+    -- The background (page.root).
     local root = prettyui.NewComponent(ui.Layer, window.root)
     root.hidden = true
     root:SetPos(left, top)
@@ -218,11 +225,13 @@ local function buildPage(left, top)
     root.clickthrough = false                       -- takes the mouse, so the cells under it don't
     parts.rectangle(root, true, PAGE_BG)
 
-    -- The settings, in a view that fills the page (width and height 0
-    -- with anchors 1.0: the page's size + 0).
-    local view = prettyui.SimpleView.new(root, {
-        x = 0, y = 0, width = 0, height = 0, widthAnchor = 1.0, heightAnchor = 1.0,
+    -- The settings, on window.root (see the header), over the same area:
+    -- anchors 1.0 make the size the window's size plus these (negative)
+    -- widths, as for the background.
+    local view = prettyui.SimpleView.new(window.root, {
+        x = left, y = top, width = -2 * left, height = -top - left, widthAnchor = 1.0, heightAnchor = 1.0,
     })
+    view.root.hidden = true
     page = { root = root, view = view, radios = addSettings(view, handlers.get, handlers.onPick) }
 end
 
@@ -288,6 +297,8 @@ function gridsettings.open()
     end
     page.root.hidden = false
     page.root:MoveToFront()
+    page.view.root.hidden = false
+    page.view.root:MoveToFront()    -- in front of the background
     gear.root:MoveToFront()     -- the page covers the window's inside, not the title bar, but to be sure
     underline.hidden = false
 end
@@ -295,6 +306,7 @@ end
 function gridsettings.close()
     if page ~= nil then
         page.root.hidden = true
+        page.view.root.hidden = true
         underline.hidden = true
     end
 end
