@@ -242,5 +242,37 @@ check("E1 one error logged", #errors, 1)
 check("E2 error saved", saved.lastError ~= nil and string.find(saved.lastError, "Error in Logic, once.", 1, true) ~= nil, true)
 check("E3 permission noted", saved.captureLog ~= nil and string.find(saved.captureLog, "permission chatAccess turned on", 1, true) ~= nil, true)
 
+-- A minute in the game without finding the world is kept as an error (a
+-- client update once moved the friends header). Hop to a world whose
+-- header can't be read:
+interfaces["550:3"] = nil
+handlers.GameStateChanged({ newState = 99 })
+logic(50 * 120)                     -- two minutes on the login screen: not counted
+handlers.GameStateChanged({ newState = GameState.GAME })
+server(5)                           -- the header is read: no text
+logic(50 * 59)
+server(8)
+check("W1 not yet after 59 s", string.find(saved.lastError, "Error in Logic", 1, true) ~= nil, true)
+logic(50)
+server(8)
+check("W2 kept after a minute", string.find(saved.lastError, "Error in finding the world, once.", 1, true) ~= nil, true)
+check("W3 says why", string.find(saved.lastError, "Can't find which world you're on after 60 s in the game (friends header no text at 550:3)", 1, true) ~= nil, true)
+check("W3b world unknown", string.find(saved.lastError, "Evil Trees v0.1.0, world ?,", 1, true) ~= nil, true)
+logic(50 * 120)
+server(8)
+check("W4 once per stretch", string.find(saved.lastError, "Error in finding the world, once.", 1, true) ~= nil, true)
+-- Found again, then lost again: a second minute counts again.
+interfaces["550:3"] = "World 204"
+server(10)
+logic(50)
+check("W5 world found", require("capture/currentworld").number, 204)
+interfaces["550:3"] = nil
+handlers.GameStateChanged({ newState = 99 })
+handlers.GameStateChanged({ newState = GameState.GAME })
+server(5)
+logic(50 * 60)
+server(8)
+check("W6 a second stretch", string.find(saved.lastError, "Error in finding the world, 2 times until", 1, true) ~= nil, true)
+
 print(string.format("%d passed, %d failed", passes, failures))
 if failures > 0 then error("tests failed") end

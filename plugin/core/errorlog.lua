@@ -1,8 +1,10 @@
 --[[
     core/errorlog.lua
     -----------------
-    Keeps the latest error from an event handler (see core/safe.lua) and
-    saves it to PersistentDB under the key "lastError", so it can be read
+    Keeps the latest error from an event handler (see core/safe.lua), or a
+    problem main.lua notices itself (a minute in the game without knowing
+    the world), and saves it to PersistentDB under the key "lastError", so
+    it can be read
     afterwards, even if the console was closed:
       - by a player, on the client's settings page (ui/gridsettings.lua),
         to send to the author;
@@ -36,9 +38,11 @@ if type(savedText) ~= "string" or savedText == "" then
 end
 
 -- Keeps an error.
---   where   - the handler's name, e.g. "Logic"
+--   where   - the handler's name, e.g. "Logic", or what main.lua was
+--             doing, e.g. "finding the world"
 --   message - Lua's error text, which starts with the file and line,
---             e.g. "ui/grid.lua:120: attempt to index a nil value"
+--             e.g. "ui/grid.lua:120: attempt to index a nil value";
+--             or main.lua's own words
 --   now     - clock.now(), or nil if the time isn't known yet
 --   world   - the world number, or nil
 function errorlog.record(where, message, now, world)

@@ -82,12 +82,15 @@ local MAX_OTHER_WORLDS = 4      -- how many other worlds' records it lists
 local MS_PER_MINUTE = 60000
 local SAVE_EVERY_TICKS = 8      -- server ticks (~0.6 s each), so a save at most every ~5 s
 local PANEL_EVERY_TICKS = 50    -- logic ticks (50 per second), so the panel updates once a second
+local WORLD_REPORT_AFTER = 60   -- seconds in the game without knowing the world before it's kept as an error
 
 local serverTicks = 0
 
 -- What the capture log was last told about reading the world (see the
 -- Logic handler), so each change is noted once.
 local notedWorldRead = nil
+-- Seconds in a row in the game without knowing the world (see the Logic handler).
+local secondsWithoutWorld = 0
 
 -- Keep each event handler's error (see core/safe.lua) with the time and the
 -- world, so it can be saved and read later (core/errorlog.lua).
@@ -641,17 +644,29 @@ Event.Logic.Subscribe("evilTrees", safe.handler("Logic", function(event)
         end
         -- While the world is unknown, note why in the capture log (once per
         -- change): not in the game, or what the friends header said.
+        -- A minute in the game without it is a real problem (a client
+        -- update once moved the header), so it's also kept as an error,
+        -- which players see on the settings page. "==" keeps it once per
+        -- stretch, not every second after.
         if currentWorld.number == nil then
             local why = "not in game"
             if currentWorld.isInGame() then
                 why = "friends header " .. tostring(currentWorld.failedRead or "not read yet")
+                secondsWithoutWorld = secondsWithoutWorld + 1
+            else
+                secondsWithoutWorld = 0
             end
             if why ~= notedWorldRead then
                 notedWorldRead = why
                 addCapture("world unknown: " .. why)
             end
+            if secondsWithoutWorld == WORLD_REPORT_AFTER then
+                errorlog.record("finding the world", "Can't find which world you're on after "
+                    .. WORLD_REPORT_AFTER .. " s in the game (" .. why .. ")", clock.now(), nil)
+            end
         else
             notedWorldRead = nil
+            secondsWithoutWorld = 0
         end
         refreshPanel()
     end
