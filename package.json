@@ -1,0 +1,13 @@
+{
+  "name": "evil-trees",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Evil Trees, a RuneScape 3 plugin (in plugin/). This file holds the release version and the dev scripts.",
+  "scripts": {
+    "test": "node tests/check.js plugin tests"
+  },
+  "devDependencies": {
+    "fengari": "0.1.4",
+    "luaparse": "0.3.1"
+  }
+}
