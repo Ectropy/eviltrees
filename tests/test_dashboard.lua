@@ -278,6 +278,9 @@ check("P3 no further build attempts", #errors, 1)
 
 PluginShutdown()
 check("Z2 no further errors", #errors, 1)
+-- This test's fake client has no OptionalPermissionChanged: main.lua still
+-- loaded in full (the page above was built), and noted it.
+check("Z3 missing event noted", string.find(game.saved.captureLog or "", "no Event.OptionalPermissionChanged in this client", 1, true) ~= nil, true)
 
 -- The Fake error button: logged and saved like a real handler's error.
 fakeErrorButton.extra()

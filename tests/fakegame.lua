@@ -25,7 +25,19 @@ local game = {
 -- overflow (the real client has 64-bit integers).
 game.MINUTE_NOW = 29898900.0
 
+-- The events the beta client is known to have. Any other name is nil, as a
+-- missing event is in the client, so subscribing to one without a guard
+-- fails the test (like OptionalPermissionChanged, listed in the docs but
+-- not seen in the beta). A test can add one before require("main").
+game.events = {
+  Logic = true, ServerLogic = true, VarTransmit = true, LocAdded = true, LocRemoved = true,
+  LocAnimation = true, NPCEntityAdded = true, ChatMessage = true, GameStateChanged = true,
+  ContentLayerReady = true, SettingsLayerReady = true,
+}
 Event = setmetatable({}, { __index = function(_, name)
+  if not game.events[name] then
+    return nil
+  end
   return { Subscribe = function(_, fn) game.handlers[name] = fn end }
 end })
 

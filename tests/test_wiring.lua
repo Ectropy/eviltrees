@@ -121,6 +121,7 @@ local logic, server, MINUTE_NOW = game.logic, game.server, game.MINUTE_NOW
 game.locs[11393] = { { isValid = true, coordGrid = { x = 2703, z = 3641, level = 0 } } }  -- sapling 3
 
 interfaces["550:48"] = "Friends List RuneScape 204"
+game.events.OptionalPermissionChanged = true    -- as if the client has it (tests/test_dashboard.lua runs without)
 require("main")
 
 logic(1)

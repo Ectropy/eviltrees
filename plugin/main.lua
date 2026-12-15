@@ -670,10 +670,20 @@ Event.ChatMessage.Subscribe("evilTrees", safe.handler("ChatMessage", chat.onChat
 -- in Plugin Hub > Manage. The event has permissionName and enabled (docs).
 -- Noted in the capture log, so a test can see whether chat messages arrive
 -- after access is turned on without a reload.
-Event.OptionalPermissionChanged.Subscribe("evilTrees", safe.handler("OptionalPermissionChanged", function(event)
-    addCapture("permission " .. tostring(event.permissionName) .. " turned " .. (event.enabled and "on" or "off"))
-    refreshPanel()
-end))
+-- The docs list this event, but it hasn't been seen in the beta client yet.
+-- If it's missing, Event.OptionalPermissionChanged is nil and subscribing
+-- throws an error, which here would stop the rest of this file (start-up
+-- included). So it goes through safe.try, which returns nil on an error.
+local watchingPermissions = safe.try(function()
+    Event.OptionalPermissionChanged.Subscribe("evilTrees", safe.handler("OptionalPermissionChanged", function(event)
+        addCapture("permission " .. tostring(event.permissionName) .. " turned " .. (event.enabled and "on" or "off"))
+        refreshPanel()
+    end))
+    return true
+end)
+if not watchingPermissions then
+    addCapture("no Event.OptionalPermissionChanged in this client: permission changes aren't noted")
+end
 
 -- Logging in, hopping worlds, logging out.
 Event.GameStateChanged.Subscribe("evilTrees", safe.handler("GameStateChanged", onGameStateChanged))
