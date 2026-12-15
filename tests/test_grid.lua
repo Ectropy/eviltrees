@@ -1,6 +1,6 @@
 -- ui/grid.lua (and ui/gridtoolbar.lua, ui/treepicker.lua) with a fake
 -- PrettyUI and fake game components: what the cells and header say,
--- layout, clicking, closing, saving where the window is, and the toolbar:
+-- layout, clicking, closing, saving where the window is (kept on screen), and the toolbar:
 -- sort, filters, the notice, Reset, wrapping, and saving the choices.
 -- Run with: node check.js <plugin dir> test_grid.lua
 local failures, passes = 0, 0
@@ -1185,6 +1185,30 @@ local lastPageView = radio.view
 grid.destroy()
 check("Y14 gear removed with the window", lastGear.destroyed, true)
 check("Y14b the settings page's view too", lastPageView.destroyed, true)
+
+---------------------------------------------------------------- kept on screen
+-- A place saved on a bigger screen opens on this one (the game area
+-- has a width from here on; above it had none, so places were kept).
+local function openAt(screenWidth, screenHeight, saved)
+  gameArea.width, gameArea.height = screenWidth, screenHeight
+  grid.restore(saved)
+  update()
+  local opened = windows[#windows].options
+  grid.destroy()
+  return opened.x .. "," .. opened.y .. " " .. opened.width .. "x" .. opened.height
+end
+check("K1 fits: left alone", openAt(1920, 1080, { x = 100, y = 50, width = 900, height = 400, open = 1 }),
+  "100,50 900x400")
+check("K2 off the right and bottom: moved in", openAt(1280, 720, { x = 1500, y = 900, width = 900, height = 400, open = 1 }),
+  "380,320 900x400")
+check("K3 off the left and top: moved in", openAt(1280, 720, { x = -300, y = -40, width = 900, height = 400, open = 1 }),
+  "0,0 900x400")
+check("K4 wider and taller than the screen: shrunk", openAt(800, 300, { x = 50, y = 50, width = 934, height = 430, open = 1 }),
+  "0,0 800x300")
+check("K5 never below the minimum size", openAt(150, 100, { x = 20, y = 20, width = 934, height = 430, open = 1 }),
+  "0,0 200x190")
+check("K6 the new place is saved", states[#states].x .. "," .. states[#states].y, "0,0")
+gameArea.width, gameArea.height = nil, 1000
 
 ---------------------------------------------------------------- which picture (ui/icons.lua)
 local icons = require("ui/icons")

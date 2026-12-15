@@ -1358,6 +1358,27 @@ local function forgetWindow()
     hasToolbar, toolbarHeight = false, 0
 end
 
+-- Moves the saved place onto the game area. The game area can be smaller
+-- than when the place was saved (windowed instead of full screen, another
+-- monitor), and PrettyUI opens a window exactly where it is told, even off
+-- screen. First the size shrinks to fit (not below the minimum), then the
+-- window moves in until all of it shows. Does nothing while the game
+-- area's size isn't known.
+local function fitOnScreen(parent)
+    local screenWidth, screenHeight = parent.width, parent.height
+    if type(screenWidth) ~= "number" or type(screenHeight) ~= "number"
+        or screenWidth <= 0 or screenHeight <= 0 then
+        return
+    end
+    placement.width = math.max(MIN_WIDTH, math.min(placement.width, screenWidth))
+    placement.height = math.max(MIN_HEIGHT, math.min(placement.height, screenHeight))
+    -- The left edge can be anywhere from 0 to (screen - window). The outer
+    -- math.max(0, ...) is for a game area narrower than the window's
+    -- minimum: then keep the left edge (and the title) on screen.
+    placement.x = math.max(0, math.min(placement.x, screenWidth - placement.width))
+    placement.y = math.max(0, math.min(placement.y, screenHeight - placement.height))
+end
+
 -- Creates the window. Returns false if the game area isn't there yet
 -- (e.g. on the login screen); update tries again a second later.
 local function createWindow()
@@ -1365,6 +1386,7 @@ local function createWindow()
     if parent == nil then
         return false
     end
+    fitOnScreen(parent)     -- saved by the next reportLayout, like a drag
     window = prettyui.Window.new(parent, {
         categoryID = "auto",
         title = "Evil Trees",
