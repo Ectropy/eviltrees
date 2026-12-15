@@ -26,6 +26,7 @@ local clock = {}
 
 local MS_PER_MINUTE = 60000
 local MS_PER_TICK = 20          -- 1000 ms / 50 logic ticks per second
+local MS_PER_DAY = 86400000
 
 -- ID of the CLOCK_TIME_DATE_MINUTES player variable (found by testing in the beta client).
 local MINUTE_VAR_ID = 11489
@@ -120,6 +121,47 @@ function clock.formatUtc(ms)
     local minutes = (secondsToday % 3600) // 60
     local seconds = secondsToday % 60
     return string.format("%02d:%02d:%02d", hours, minutes, seconds)
+end
+
+-- Days in each month of a year that isn't a leap year (DAYS_IN_MONTH[1] is January).
+local DAYS_IN_MONTH = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
+
+local function isLeapYear(year)
+    return (year % 4 == 0 and year % 100 ~= 0) or year % 400 == 0
+end
+
+-- Formats a Unix-ms time as a UTC date, e.g. "2026-12-14". There's no
+-- os.date, so it counts whole years, then whole months, from 1970-01-01:
+-- plain loops (about 70 steps), easier to check than a date formula.
+function clock.formatDateUtc(ms)
+    if ms == nil then
+        return "????-??-??"
+    end
+    local days = ms // MS_PER_DAY      -- whole days since 1970-01-01
+    local year = 1970
+    while true do
+        -- "x and a or b" is x ? a : b in JS.
+        local daysInYear = isLeapYear(year) and 366 or 365
+        if days < daysInYear then
+            break
+        end
+        days = days - daysInYear
+        year = year + 1
+    end
+    local month = 1
+    while true do
+        local daysInMonth = DAYS_IN_MONTH[month]
+        if month == 2 and isLeapYear(year) then
+            daysInMonth = 29
+        end
+        if days < daysInMonth then
+            break
+        end
+        days = days - daysInMonth
+        month = month + 1
+    end
+    -- days is now the days gone in this month, so the date is days + 1.
+    return string.format("%04d-%02d-%02d", year, month, days + 1)
 end
 
 return clock

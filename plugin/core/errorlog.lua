@@ -2,9 +2,12 @@
     core/errorlog.lua
     -----------------
     Keeps the latest error from an event handler (see core/safe.lua) and
-    saves it to PersistentDB under the key "lastError", so an error from a
-    beta session can be read afterwards, even if the console was closed:
-        python scripts/read_plugin_log.py --key lastError
+    saves it to PersistentDB under the key "lastError", so it can be read
+    afterwards, even if the console was closed:
+      - by a player, on the client's settings page (ui/gridsettings.lua),
+        to send to the author;
+      - in a beta test:  python scripts/read_plugin_log.py --key lastError
+    A saved error stays until a newer one replaces it or the player clears it.
 
     A broken Event.Logic handler can throw 50 times a second, so record()
     only keeps the error in memory. main.lua calls saveIfChanged() with its
@@ -20,9 +23,17 @@ errorlog.KEY = "lastError"
 errorlog.version = "?"      -- main.lua sets this to the plugin's version
 errorlog.count = 0          -- errors this session (any kind); the debug section shows it
 
--- The latest error: { where, message, world, firstAt, lastAt, times }, or nil.
+-- This session's latest error: { where, message, world, firstAt, lastAt, times }, or nil.
 local latest = nil
 local changed = false
+
+-- The text an earlier session saved, or nil. Shown until this session has
+-- an error of its own, or the player clears it.
+local savedText = nil
+pcall(function() savedText = PersistentDB:GetString(errorlog.KEY) end)
+if type(savedText) ~= "string" or savedText == "" then
+    savedText = nil
+end
 
 -- Keeps an error.
 --   where   - the handler's name, e.g. "Logic"
@@ -41,19 +52,50 @@ function errorlog.record(where, message, now, world)
     changed = true
 end
 
--- The saved text: a line about when and where, then Lua's message. E.g.
---   v0.1.0, W204: error in Logic, 3 times, 21:03:05 to 21:03:09 UTC (5 errors this session)
+-- This session's error as text, or nil: when and where, how often, then
+-- Lua's message, one per line. E.g.
+--   Evil Trees v0.1.0, world 204, 2026-12-14 21:03:05 UTC
+--   Error in Logic, 3 times until 21:03:09. Errors that session: 5
 --   ui/grid.lua:120: attempt to index a nil value
 function errorlog.describe()
     if latest == nil then
         return nil
     end
     -- "x and a or b" is x ? a : b in JS.
-    local world = latest.world ~= nil and ("W" .. tostring(latest.world)) or "W?"
-    local times = latest.times == 1 and "once" or (latest.times .. " times")
-    return "v" .. errorlog.version .. ", " .. world .. ": error in " .. latest.where .. ", " .. times
-        .. ", " .. clock.formatUtc(latest.firstAt) .. " to " .. clock.formatUtc(latest.lastAt) .. " UTC"
-        .. " (" .. errorlog.count .. " errors this session)\n" .. latest.message
+    local world = latest.world ~= nil and tostring(latest.world) or "?"
+    local times = "once"
+    if latest.times > 1 then
+        times = latest.times .. " times until " .. clock.formatUtc(latest.lastAt)
+    end
+    return "Evil Trees v" .. errorlog.version .. ", world " .. world .. ", "
+        .. clock.formatDateUtc(latest.firstAt) .. " " .. clock.formatUtc(latest.firstAt) .. " UTC\n"
+        .. "Error in " .. latest.where .. ", " .. times .. ". Errors that session: " .. errorlog.count .. "\n"
+        .. latest.message
+end
+
+-- The error to show a player, as a list of lines: this session's, or else
+-- the one an earlier session saved. nil if there is none.
+function errorlog.lines()
+    local text = errorlog.describe() or savedText
+    if text == nil then
+        return nil
+    end
+    local lines = {}
+    -- string.gmatch loops over every match; "[^\n]+" = a run of non-newline characters.
+    for line in string.gmatch(text, "[^\n]+") do
+        lines[#lines + 1] = line
+    end
+    return lines
+end
+
+-- Forgets the error, this session's and the saved one (the settings
+-- page's Clear button).
+function errorlog.clear()
+    latest = nil
+    savedText = nil
+    changed = false
+    errorlog.count = 0
+    pcall(function() PersistentDB:Delete(errorlog.KEY) end)
 end
 
 -- Writes the latest error to PersistentDB, if anything changed since the last save.
