@@ -71,7 +71,11 @@ worldcard.CONTROLS_RIGHT = INNER + BADGE_WIDTH + 6
 function worldcard.new(parent, x, y)
     -- width = nil: as wide as the parent minus x on both sides (see applyFrame).
     local card = { x = x, y = y, width = nil, fromRight = false, height = worldcard.MIN_HEIGHT }
-    card.root = prettyui.NewComponent(ui.Layer, parent)
+    -- categoryID "auto": PrettyUI picks free component IDs (its "Component
+    -- IDs" docs). The grid's window already asks for that, but the ribbon
+    -- page is the client's own layer, so the card must ask too (without it
+    -- PrettyUI logs "legacy category allocation will be deprecated in v2").
+    card.root = prettyui.NewComponent(ui.Layer, parent, { categoryID = "auto" })
     card.root:SetPos(x, y)
     card.root:SetSize(-2 * x, card.height, 1.0, 0)  -- the same margin on both sides
     card.root.clickthrough = true       -- nothing on the card takes the mouse

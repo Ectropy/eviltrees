@@ -21,9 +21,15 @@ config = { Font = setmetatable({}, { __index = function() return fakeFont end })
 local views = {}            -- every SimpleView created, newest last
 local confirms = {}         -- options of every Confirm dialog opened
 local components = {}       -- every plain game component created (the world card's), in order
+local legacy = {}           -- those PrettyUI would number the old way (see NewComponent)
 prettyui = {
-  NewComponent = function(kind, parent)
+  NewComponent = function(kind, parent, options)
     local component = { kind = kind, parent = parent, x = 0, y = 0 }
+    -- PrettyUI 1.4.0 picks a component's IDs itself if it, or a parent,
+    -- asked for categoryID = "auto". Anything else is "legacy", and the
+    -- first one makes PrettyUI log a deprecation notice.
+    component.auto = (options ~= nil and options.categoryID == "auto") or (parent ~= nil and parent.auto == true)
+    if not component.auto then legacy[#legacy + 1] = component end
     function component:SetPos(x, y) self.x, self.y = x, y end
     function component:SetSize(w, h) self.w, self.h = w, h end
     function component:Destroy() self.destroyed = true end
@@ -105,8 +111,8 @@ local logic, server = game.logic, game.server
 -- stays fakegame's table.)
 ui.Layer, ui.Rectangle, ui.Sprite = "Layer", "Rectangle", "Sprite"
 local realNewComponent = prettyui.NewComponent
-prettyui.NewComponent = function(kind, parent)
-  return realNewComponent(kind == ui.Text and "Text" or kind, parent)
+prettyui.NewComponent = function(kind, parent, options)
+  return realNewComponent(kind == ui.Text and "Text" or kind, parent, options)
 end
 
 interfaces["550:3"] = "World 204"
@@ -134,6 +140,8 @@ check("O3 scouted count in the button", button("All worlds").component.content, 
 check("O4 current world on the card", first.world.content, "w204")
 check("O4b sky-blue outline on your world", first.border.rgba, 0x4FC3F7FF)
 check("O4c no intel", first.status.content, "Nothing known yet.")
+-- The page is the client's layer, so the card asks for automatic IDs itself.
+check("O4d card asks PrettyUI for automatic IDs", #components > 0 and #legacy == 0, true)
 -- The only title left is the debug section's. (The debug text itself may
 -- mention other worlds, so look at titles only.)
 local titles = {}
@@ -175,6 +183,7 @@ check("W4 scouted", string.find(button("All worlds").component.content, "All wor
 ---------------------------------------------------------------- Clear world
 button("Clear world").extra()        -- click
 check("C1 asks first", #confirms, 1)
+check("C1b with automatic IDs", confirms[1].categoryID, "auto")
 check("C1 still there until confirmed", store.worlds[204] ~= nil, true)
 confirms[1].onConfirm()
 check("C2 cleared", store.worlds[204], nil)

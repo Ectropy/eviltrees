@@ -108,6 +108,7 @@ local function confirmClear(worldNumber)
     -- returns false and the error message if one was thrown.
     local ok, err = pcall(function()
         prettyui.Confirm.new(parent, {
+            categoryID = "auto",    -- as for the view, below
             title = "CLEAR WORLD " .. worldNumber,
             body = "Forget everything known about world " .. worldNumber .. "?",
             confirmLabel = "CLEAR",
