@@ -497,13 +497,16 @@ check("E2c countdown with 3 each side", cellTimer.w, -6)
 -- Four rows: 6 + 4 * 21 - 3 + 6 = 93 tall. The window keeps its height.
 check("E3 content height", window.contentHeight, 93)
 check("E4 window height left alone", window.root.height, 400)
-check("E5 size reported for saving", states[#states].width .. "x" .. states[#states].height, "500x400")
-check("E6 still open in the saved state", states[#states].open, 1)
+-- Nothing is saved just for showing the window: only the player's own
+-- drags and resizes (see "placements" below).
+check("E5 nothing saved yet", #states, 0)
+check("E6 the resize-finished hook is set", window.resize.onFinish ~= nil, true)
 
 -- Wider: 884 content, a row of 872 -> 875 // 182 = 4 columns of
 -- (872 - 3 * 3) // 4 = 215. (Measured from "0" instead of the widest
 -- digit, cells would be narrower, and all 7 would fit on one row.)
 window:SetSize(900, 400)
+window.resize.onFinish()     -- the player resized it: saved, so it reopens this size
 grid.update(cells(NOW), NOW)
 check("E7 reflowed: 4 columns", cellFor(6).y .. "," .. cellFor(204).x .. "," .. cellFor(204).y, "27,442,27")
 check("E8 cells re-stretched", cellFor(1).w, 215)
@@ -1186,34 +1189,71 @@ grid.destroy()
 check("Y14 gear removed with the window", lastGear.destroyed, true)
 check("Y14b the settings page's view too", lastPageView.destroyed, true)
 
----------------------------------------------------------------- kept on screen
--- A place saved on a bigger screen opens on this one (the game area
--- has a width from here on; above it had none, so places were kept).
-local function openAt(screenWidth, screenHeight, saved)
+---------------------------------------------------------------- placements
+-- Where the window opens, per screen size, and what is saved (the rules
+-- are tested in test_placements.lua; these check the wiring). The game
+-- area has a size from here on; above it had none, so saved places were
+-- used as they were.
+local function openOn(screenWidth, screenHeight, state)
   gameArea.width, gameArea.height = screenWidth, screenHeight
-  grid.restore(saved)
+  if state ~= nil then grid.restore(state) end
   update()
-  local opened = windows[#windows].options
-  grid.destroy()
-  return opened.x .. "," .. opened.y .. " " .. opened.width .. "x" .. opened.height
+  local options = windows[#windows].options
+  return options.x .. "," .. options.y .. " " .. options.width .. "x" .. options.height
 end
-check("K1 fits: left alone", openAt(1920, 1080, { x = 100, y = 50, width = 900, height = 400, open = 1 }),
+-- The saved placements -> "1280x720: 250,200 700x350|1920x1080: ...".
+local function savedPlaces()
+  local parts = {}
+  for _, place in ipairs(states[#states].placements or {}) do
+    parts[#parts + 1] = place.screenWidth .. "x" .. place.screenHeight .. ": "
+      .. place.x .. "," .. place.y .. " " .. place.width .. "x" .. place.height
+  end
+  return table.concat(parts, "|")
+end
+local twoScreens = { open = 1, placements = {
+  { screenWidth = 1920, screenHeight = 1080, x = 900, y = 500, width = 934, height = 430 },
+  { screenWidth = 1280, screenHeight = 720, x = 10, y = 20, width = 600, height = 400 },
+} }
+local savedBefore = #states
+check("K1 this screen size's place", openOn(1920, 1080, twoScreens), "900,500 934x430")
+grid.destroy()
+check("K2 the closest screen size's place", openOn(1366, 768, twoScreens), "10,20 600x400")
+grid.destroy()
+-- 500x300 is closest to 1280x720, but its place doesn't fit: moved in and
+-- shrunk, for showing only.
+check("K3 too big: moved in and shrunk", openOn(500, 300, twoScreens), "2,2 500x300")
+check("K4 nothing saved for opening it", #states, savedBefore)
+grid.destroy()
+check("K5 the older save: its one place", openOn(1920, 1080, { x = 100, y = 50, width = 900, height = 400, open = 1 }),
   "100,50 900x400")
--- The window's 2-pixel edge strip may hang off the left, right and
--- bottom (as PrettyUI's drag and snapping allow), not the top.
-check("K2 off the right and bottom: moved in", openAt(1280, 720, { x = 1500, y = 900, width = 900, height = 400, open = 1 }),
-  "382,322 900x400")
-check("K3 off the left and top: moved in", openAt(1280, 720, { x = -300, y = -40, width = 900, height = 400, open = 1 }),
-  "-2,0 900x400")
-check("K4 snapped to the left and bottom: stays", openAt(1280, 720, { x = -2, y = 322, width = 900, height = 400, open = 1 }),
-  "-2,322 900x400")
-check("K5 snapped to the right and top: stays", openAt(1280, 720, { x = 382, y = 0, width = 900, height = 400, open = 1 }),
-  "382,0 900x400")
-check("K6 wider and taller than the screen: shrunk", openAt(800, 300, { x = 0, y = 0, width = 934, height = 430, open = 1 }),
-  "0,0 800x300")
-check("K7 never below the minimum size", openAt(150, 100, { x = 20, y = 20, width = 934, height = 430, open = 1 }),
-  "-2,0 200x190")
-check("K8 the new place is saved", states[#states].x .. "," .. states[#states].y, "-2,0")
+grid.destroy()
+check("K6 nothing saved: the default place", openOn(1920, 1080, { open = 1 }), "60,80 934x430")
+
+-- The player drags the title bar and lets go.
+local moved = windows[#windows]
+moved.root.x, moved.root.y = 300, 200
+moved.options.onPositionChange(moved, 300, 200)
+check("K7 a drag saves this screen size's place", savedPlaces(), "1920x1080: 300,200 934x430")
+check("K7b still open", states[#states].open, 1)
+-- A resize from the left edge moves the window as well as widening it
+-- (PrettyUI reports no move for it): the window's real place is saved.
+moved.root.x, moved.root.width = 250, 984
+moved.resize.onFinish()
+check("K8 a resize saves the window's real place", savedPlaces(), "1920x1080: 250,200 984x430")
+grid.destroy()
+
+-- A smaller screen: the 1920x1080 place fits, so it is used as it is; a
+-- resize there saves a second placement, first, keeping the other.
+check("K9 another screen size: the closest place", openOn(1280, 720), "250,200 984x430")
+moved = windows[#windows]
+moved.root.width, moved.root.height = 700, 350
+moved.resize.onFinish()
+check("K10 a placement per screen size, most recent first", savedPlaces(),
+  "1280x720: 250,200 700x350|1920x1080: 250,200 984x430")
+grid.destroy()
+check("K11 back on the big screen: its own place", openOn(1920, 1080), "250,200 984x430")
+grid.toggle()
+check("K12 closing saves it closed, places kept", states[#states].open .. " " .. #states[#states].placements, "0 2")
 gameArea.width, gameArea.height = nil, 1000
 
 ---------------------------------------------------------------- which picture (ui/icons.lua)

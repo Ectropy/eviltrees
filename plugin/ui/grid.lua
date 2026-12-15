@@ -72,10 +72,12 @@
     Opening: main.lua calls grid.update once a second. While the player
     wants the grid open, update opens the window if it isn't there yet (so
     it comes back by itself after a reload or world hop) and refreshes it.
-    Where the window was, and whether it was open, is passed back through
-    grid.setOnLayoutChange so main.lua can save it; the sort and filters
-    go through grid.setOnViewChange. main.lua also calls grid.onLogic every
-    frame, so an open dropdown notices a click elsewhere at once.
+    Whether it is open, and where the player put it on each screen size
+    (core/placements.lua: saved only when they drag or resize it), is
+    passed back through grid.setOnLayoutChange so main.lua can save it;
+    the sort and filters go through grid.setOnViewChange. main.lua also
+    calls grid.onLogic every frame, so an open dropdown notices a click
+    elsewhere at once.
 
     If the toolbar fails (it relies on PrettyUI internals, which a future
     PrettyUI may change), the grid shows every world without it, and logs
@@ -84,6 +86,7 @@
 
 local overview = require("core/overview")
 local filters = require("core/filters")
+local placements = require("core/placements")
 local worlds = require("data/worlds")
 local colours = require("ui/colours")
 local icons = require("ui/icons")
@@ -199,8 +202,8 @@ local lastCells, lastNow = nil, nil   -- the latest update's data
 local titleText = nil
 local sampleMode = false    -- showing made-up data (core/sampledata.lua): say so in the title
 local onLayoutChange = nil  -- function(state), set by main.lua
-local placement = { x = DEFAULT_X, y = DEFAULT_Y, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT }
-local reported = nil        -- the last state passed to onLayoutChange, as text
+local saved = {}            -- where the player put the window, per screen size (core/placements.lua)
+local screen = nil          -- the game area the window is on (its size is the "screen size")
 
 -- The sort and filters (see core/filters.lua). They survive the window
 -- closing, and are saved through onViewChange.
@@ -213,27 +216,42 @@ local reportedView = nil    -- the last state passed to onViewChange, as text
 -- Saving where the window is
 -------------------------------------------------------------------------------
 
--- Passes the window's place, size and open state to main.lua (to save),
--- but only when something changed.
+-- Passes whether the grid is open, and the saved placements, to main.lua
+-- (to save). Called only when one of them changes.
 local function reportLayout()
-    if window ~= nil and window.root ~= nil then
-        placement.width = window.root.width
-        placement.height = window.root.height
+    if onLayoutChange ~= nil then
+        onLayoutChange({
+            open = wantOpen and 1 or 0,
+            -- No placements yet: leave the list out rather than save an
+            -- empty table. ("#saved" is the list's length.)
+            placements = (#saved > 0) and saved or nil,
+        })
     end
-    local state = {
-        x = placement.x, y = placement.y,
-        width = placement.width, height = placement.height,
-        open = wantOpen and 1 or 0,
-    }
-    -- %d needs whole numbers; sizes can be floats like 776.0.
-    local key = string.format("%d,%d,%d,%d,%d", math.floor(state.x), math.floor(state.y),
-        math.floor(state.width), math.floor(state.height), state.open)
-    if key ~= reported then
-        reported = key
-        if onLayoutChange ~= nil then
-            onLayoutChange(state)
-        end
+end
+
+-- The game area's size (the "screen size"), or nil, nil while it isn't known.
+local function screenSize()
+    if screen == nil or type(screen.width) ~= "number" or type(screen.height) ~= "number"
+        or screen.width <= 0 or screen.height <= 0 then
+        return nil, nil
     end
+    return screen.width, screen.height
+end
+
+-- The player has just dragged or resized the window: remember where it is
+-- for this screen size, and save. The place is read from the window,
+-- because a resize from the left or top edge moves it too.
+local function rememberPlacement()
+    if window == nil or window.root == nil then
+        return
+    end
+    local root = window.root
+    local screenWidth, screenHeight = screenSize()
+    saved = placements.remember(saved, {
+        screenWidth = screenWidth, screenHeight = screenHeight,
+        x = root.x, y = root.y, width = root.width, height = root.height,
+    })
+    reportLayout()
 end
 
 -------------------------------------------------------------------------------
@@ -1341,7 +1359,6 @@ render = function(cells, now)
     if keyOf(visible) ~= visibleKey or contentWidth() ~= laidOutWidth then
         layout(visible)
     end
-    reportLayout()      -- saves a new size if the player resized it
 end
 
 -------------------------------------------------------------------------------
@@ -1356,34 +1373,19 @@ local function forgetWindow()
     views, viewsByWorld = {}, {}
     worldsKey, laidOutWidth, visibleKey, titleText = nil, nil, nil, nil
     hasToolbar, toolbarHeight = false, 0
+    screen = nil
 end
 
--- A PrettyUI window with a title has a thin strip round its left, right
--- and bottom sides (PrettyUI's EDGE_STRIP) that may hang past the game
--- area: dragging allows it, and snapping to a screen edge puts it there.
--- fitOnScreen allows the same, so a snapped window stays where it was.
-local EDGE_STRIP = 2
-
--- Moves the saved place onto the game area. The game area can be smaller
--- than when the place was saved (windowed instead of full screen, another
--- monitor), and PrettyUI opens a window exactly where it is told, even off
--- screen. First the size shrinks to fit (not below the minimum), then the
--- window moves in until all of it shows. Does nothing while the game
--- area's size isn't known.
-local function fitOnScreen(parent)
-    local screenWidth, screenHeight = parent.width, parent.height
-    if type(screenWidth) ~= "number" or type(screenHeight) ~= "number"
-        or screenWidth <= 0 or screenHeight <= 0 then
-        return
-    end
-    placement.width = math.max(MIN_WIDTH, math.min(placement.width, screenWidth))
-    placement.height = math.max(MIN_HEIGHT, math.min(placement.height, screenHeight))
-    -- The left edge can be anywhere from -EDGE_STRIP to
-    -- (screen - window + EDGE_STRIP); the top from 0 (the title bar has no
-    -- strip). The outer math.max is for a game area smaller than the
-    -- window's minimum: then the left and top edges (and the title) win.
-    placement.x = math.max(-EDGE_STRIP, math.min(placement.x, screenWidth - placement.width + EDGE_STRIP))
-    placement.y = math.max(0, math.min(placement.y, screenHeight - placement.height + EDGE_STRIP))
+-- Where the window opens: where the player put it on this screen size, or
+-- on the closest size they did (else the default place), moved onto the
+-- screen and shrunk if it is too big. PrettyUI would open it exactly where
+-- told, even off screen. Moving and shrinking it here isn't saved: only
+-- the player's own drags and resizes are.
+local function openingPlace()
+    local screenWidth, screenHeight = screenSize()
+    local place = placements.pick(saved, screenWidth, screenHeight)
+        or { x = DEFAULT_X, y = DEFAULT_Y, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT }
+    return placements.fit(place, screenWidth, screenHeight, MIN_WIDTH, MIN_HEIGHT)
 end
 
 -- Creates the window. Returns false if the game area isn't there yet
@@ -1393,12 +1395,13 @@ local function createWindow()
     if parent == nil then
         return false
     end
-    fitOnScreen(parent)     -- saved by the next reportLayout, like a drag
+    screen = parent
+    local place = openingPlace()
     window = prettyui.Window.new(parent, {
         categoryID = "auto",
         title = "Evil Trees",
-        x = placement.x, y = placement.y,
-        width = placement.width, height = placement.height,
+        x = place.x, y = place.y,
+        width = place.width, height = place.height,
         resizable = true,
         minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT,
         destroyOnClose = true,          -- free the cells' components while closed
@@ -1412,11 +1415,15 @@ local function createWindow()
             destroyDock()
             forgetWindow()
         end,
-        onPositionChange = function(_, x, y)
-            placement.x, placement.y = x, y
-            reportLayout()
-        end,
+        -- The player let go of the title bar after moving the window.
+        onPositionChange = rememberPlacement,
     })
+    -- PrettyUI calls resize.onFinish once when the player lets go of an
+    -- edge or corner they dragged. Its Window has no option for it, so it
+    -- is set here (an internal field, checked against PrettyUI 1.4.0).
+    if window.resize ~= nil then
+        window.resize.onFinish = rememberPlacement
+    end
     findScrollArea()
     buildCard()
     if pin ~= nil then
@@ -1445,22 +1452,21 @@ end
 -- For main.lua
 -------------------------------------------------------------------------------
 
--- The saved state from store.gridWindow (or nil): where the window was,
--- and whether to open it.
+-- The saved state from store.gridWindow (or nil), in the form
+-- onLayoutChange gives it: whether to open the window, and where the
+-- player put it on each screen size (core/placements.lua reads it, and
+-- the older form with one place).
 function grid.restore(state)
     if type(state) ~= "table" then
         return
     end
-    -- "a or b": use b when a is nil (like a ?? b in JS).
-    placement.x = state.x or DEFAULT_X
-    placement.y = state.y or DEFAULT_Y
-    placement.width = state.width or DEFAULT_WIDTH
-    placement.height = state.height or DEFAULT_HEIGHT
+    saved = placements.fromSaved(state)
     wantOpen = (state.open == 1)
 end
 
--- fn(state) is called with { x, y, width, height, open = 1 or 0 } when any
--- of them changes.
+-- fn(state) is called with { open = 1 or 0, placements = { ... } or nil }
+-- when the grid opens or closes, and when the player drags or resizes it
+-- (placements: see core/placements.lua).
 function grid.setOnLayoutChange(fn)
     onLayoutChange = fn
 end

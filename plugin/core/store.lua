@@ -12,8 +12,12 @@
       "lastWorld"     - the last world we knew we were on, when we saw it, and
                         when we left the game (for the activity tracker's
                         login reading after a restart).
-      "gridWindow"    - where the world grid window was and whether it was
-                        open: { x, y, width, height, open = 1 or 0 }.
+      "gridWindow"    - whether the world grid window was open, and where
+                        the player put it on each screen size:
+                        { open = 1 or 0, placements = { { screenWidth,
+                        screenHeight, x, y, width, height }, ... } }
+                        (see core/placements.lua; it also reads the
+                        older { x, y, width, height, open }).
       "gridView"      - the grid's sort, filters and layout, as six strings:
                         { sort = "soonest", worlds = "all", info = "any",
                         trees = "yew,magic", lines = "two", card = "top" }
@@ -53,7 +57,7 @@ local INT_PREFIX = "int:"
 
 store.worlds = {}           -- [worldNumber] = record table
 store.lastWorld = nil       -- { number = 205, seenAt = <unix ms>, leftAt = <unix ms or nil> } or nil
-store.gridWindow = nil      -- { x =, y =, width =, height =, open = 1 } or nil
+store.gridWindow = nil      -- { open = 1, placements = { ... } } or nil (see the header)
 store.gridView = nil        -- { sort =, worlds =, info =, trees =, lines =, card = } (all strings) or nil
 store.lastSavedAt = nil     -- unix ms of the most recent save this session
 

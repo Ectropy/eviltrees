@@ -40,7 +40,10 @@ store.worlds[204] = {
   hint = "close to the village you call 'Seers'", earlierHints = { "on the island known as Karamja" }, health = 50, tileX = 2702,
 }
 store.lastWorld = { number = 205, seenAt = 1793940389123 }
-store.gridWindow = { x = 60, y = 80, width = 762, height = 330, open = 1 }
+store.gridWindow = { open = 1, placements = {
+  { screenWidth = 1920, screenHeight = 1080, x = -2, y = 80, width = 762, height = 330 },
+  { screenWidth = 1280, screenHeight = 720, x = 10, y = 20, width = 500, height = 400 },
+} }
 store.gridView = { sort = "soonest", worlds = "p2p", info = "needsHint", trees = "yew,magic" }
 store.saveNow(1793940389123)
 check("in-memory record untouched by saving", store.worlds[204].spawnAt, 1793945263552)
@@ -51,7 +54,10 @@ store.gridWindow = nil
 store.gridView = nil
 store.load()
 check("record loaded", store.worlds[204] ~= nil, true)
-check("grid window kept", store.gridWindow and store.gridWindow.width, 762)
+local places = store.gridWindow and store.gridWindow.placements or {}
+check("grid window placements kept, in order", #places .. " " .. tostring(places[1] and places[1].screenWidth)
+  .. " " .. tostring(places[2] and places[2].width), "2 1920 500")
+check("grid window negative x kept", places[1] and places[1].x, -2)
 check("grid window open flag", store.gridWindow and store.gridWindow.open, 1)
 local view = store.gridView or {}
 check("grid view kept", tostring(view.sort) .. "|" .. tostring(view.worlds) .. "|" .. tostring(view.info) .. "|" .. tostring(view.trees),

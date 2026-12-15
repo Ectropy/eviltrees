@@ -16,6 +16,7 @@
       core/location.lua         - tile / clue / hint -> where the tree is
       core/overview.lua         - records -> what the dashboard shows
       core/filters.lua          - the grid's sort and filters
+      core/placements.lua       - where the grid window goes on each screen size
       core/sampledata.lua       - made-up records for trying the grid (debug)
       capture/currentworld.lua  - which world we're on (friends list header)
       capture/dialogue.lua      - Spirit tree / Queen of Sunrise dialogue
