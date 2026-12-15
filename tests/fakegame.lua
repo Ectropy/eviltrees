@@ -4,7 +4,7 @@
 --
 -- Usage:
 --   local game = require("fakegame")
---   game.interfaces["550:48"] = "Friends List RuneScape 204"
+--   game.interfaces["550:3"] = "World 204"
 --   require("main")
 --   game.logic(50); game.server(2)        -- run ticks
 --   game.handlers.LocAdded({ ... })       -- fire any event
@@ -14,7 +14,7 @@ local game = {
   errors = {},        -- log lines containing "[error]"
   logged = {},        -- every log line
   saved = {},         -- PersistentDB contents
-  interfaces = {},    -- ["550:48"] = text shown in interface 550, component 48
+  interfaces = {},    -- ["550:3"] = text shown in interface 550, component 3
   locs = {},          -- locs[locId] = { { isValid = true, coordGrid = {...} } } for LocList.ByConfigID
   varbits = {},       -- varbits[-20747] = 52 for var.VarPlayer.FromID
   lastText = nil,     -- the most recent ui.Text created

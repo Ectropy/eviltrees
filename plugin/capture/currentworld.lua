@@ -4,10 +4,12 @@
     Works out which world the player is on.
 
     The game shows it in the friends list header, e.g.
-        "Friends List RuneScape 205"
-    (interface 550, component 48). Testing in the beta client showed this
-    text can be read even when the friends tab is closed. There is no API
-    call or game variable for the current world, so we read that label.
+        "World 204"
+    (interface 550, component 3). The plugin API has no call, game variable
+    or event for the current world number (World only has IsMembers and
+    the like), so we read that label. Until the beta client update of
+    2026-12-14 the header was component 48, "Friends List RuneScape 205",
+    and could be read even with the friends tab closed.
 
     When we re-read it:
       - at start-up,
@@ -27,7 +29,7 @@ local devlog = require("core/devlog")
 local currentWorld = {}
 
 local FRIENDS_INTERFACE_ID = 550
-local FRIENDS_HEADER_COMPONENT_ID = 48
+local FRIENDS_HEADER_COMPONENT_ID = 3
 
 local READ_DELAY_TICKS = 5      -- wait ~3 s after logging in / hopping
 local POLL_EVERY_TICKS = 10     -- re-check every ~6 s
@@ -56,9 +58,9 @@ local function readWorldNumber()
         return nil
     end
     -- "%d+" means "one or more digits"; the brackets capture just the number.
-    -- tonumber turns the captured text "205" into the number 205.
+    -- tonumber turns the captured text "204" into the number 204.
     -- Matched on a lower-case copy, so capitals don't matter.
-    local number = tonumber(string.match(string.lower(text), "runescape (%d+)"))
+    local number = tonumber(string.match(string.lower(text), "world (%d+)"))
     if number == nil then
         currentWorld.failedRead = '"' .. text .. '"'
     else

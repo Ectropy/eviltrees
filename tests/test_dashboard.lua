@@ -109,7 +109,7 @@ prettyui.NewComponent = function(kind, parent)
   return realNewComponent(kind == ui.Text and "Text" or kind, parent)
 end
 
-interfaces["550:48"] = "Friends List RuneScape 204"
+interfaces["550:3"] = "World 204"
 require("main")
 local store = require("core/store")
 
