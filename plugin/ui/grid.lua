@@ -242,11 +242,11 @@ end
 -- for this screen size, and save. The place is read from the window,
 -- because a resize from the left or top edge moves it too.
 local function rememberPlacement()
-    if window == nil or window.root == nil then
-        return
+    local screenWidth, screenHeight = screenSize()
+    if window == nil or window.root == nil or screenWidth == nil then
+        return      -- (no screen size: nothing to keep it for)
     end
     local root = window.root
-    local screenWidth, screenHeight = screenSize()
     saved = placements.remember(saved, {
         screenWidth = screenWidth, screenHeight = screenHeight,
         x = root.x, y = root.y, width = root.width, height = root.height,
@@ -1454,8 +1454,7 @@ end
 
 -- The saved state from store.gridWindow (or nil), in the form
 -- onLayoutChange gives it: whether to open the window, and where the
--- player put it on each screen size (core/placements.lua reads it, and
--- the older form with one place).
+-- player put it on each screen size (read by core/placements.lua).
 function grid.restore(state)
     if type(state) ~= "table" then
         return

@@ -16,8 +16,7 @@
                         the player put it on each screen size:
                         { open = 1 or 0, placements = { { screenWidth,
                         screenHeight, x, y, width, height }, ... } }
-                        (see core/placements.lua; it also reads the
-                        older { x, y, width, height, open }).
+                        (see core/placements.lua).
       "gridView"      - the grid's sort, filters and layout, as six strings:
                         { sort = "soonest", worlds = "all", info = "any",
                         trees = "yew,magic", lines = "two", card = "top" }

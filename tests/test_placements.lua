@@ -12,17 +12,17 @@ local function check(label, actual, expected)
   end
 end
 
--- A placement -> "1920x1080: 60,80 934x430" (or "?: ..." without a screen size).
+-- A placement -> "1920x1080: 60,80 934x430".
 local function describe(place)
   if place == nil then return "nil" end
-  local screen = place.screenWidth and (place.screenWidth .. "x" .. place.screenHeight) or "?"
-  return screen .. ": " .. place.x .. "," .. place.y .. " " .. place.width .. "x" .. place.height
+  return place.screenWidth .. "x" .. place.screenHeight .. ": "
+    .. place.x .. "," .. place.y .. " " .. place.width .. "x" .. place.height
 end
 -- A list of placements -> their screen sizes, most recent first: "1920x1080|1280x720".
 local function screensOf(list)
   local parts = {}
   for _, place in ipairs(list) do
-    parts[#parts + 1] = place.screenWidth and (place.screenWidth .. "x" .. place.screenHeight) or "?"
+    parts[#parts + 1] = place.screenWidth .. "x" .. place.screenHeight
   end
   return table.concat(parts, "|")
 end
@@ -35,20 +35,19 @@ check("F1 nothing saved", #placements.fromSaved(nil), 0)
 check("F2 not a table", #placements.fromSaved("x"), 0)
 local list = placements.fromSaved({ open = 1, placements = {
   place(1920, 1080, 60, 80, 934, 430),
-  { x = 1, y = 2 },                                   -- no size: skipped
+  { screenWidth = 800, screenHeight = 600, x = 1, y = 2 },   -- no size: skipped
   place(1280, 720, 10, 20, 500, 400),
 } })
 check("F3 checked, in order", screensOf(list), "1920x1080|1280x720")
 check("F4 numbers kept", describe(list[2]), "1280x720: 10,20 500x400")
-list = placements.fromSaved({ x = 60, y = 80, width = 762, height = 330, open = 1 })
-check("F5 older form: one placement, no screen size", describe(list[1]) .. " #" .. #list, "?: 60,80 762x330 #1")
-check("F6 older form, broken", #placements.fromSaved({ x = 60, open = 1 }), 0)
 list = placements.fromSaved({ placements = {
   place(1, 1, 0, 0, 1, 1), place(2, 2, 0, 0, 1, 1), place(3, 3, 0, 0, 1, 1),
   place(4, 4, 0, 0, 1, 1), place(5, 5, 0, 0, 1, 1),
 } })
 check("F7 at most MAX_SAVED", screensOf(list), "1x1|2x2|3x3|4x4")
-check("F8 just open, no placements", #placements.fromSaved({ open = 0 }), 0)
+check("F5 just open, no placements", #placements.fromSaved({ open = 0 }), 0)
+check("F6 a place without its screen size: skipped",
+  #placements.fromSaved({ placements = { { x = 60, y = 80, width = 762, height = 330 } } }), 0)
 
 ---------------------------------------------------------------- pick
 local saved = {
@@ -63,8 +62,6 @@ check("P3 closest by width and height together", describe(placements.pick(saved,
 check("P4 a tie: the more recent", describe(placements.pick(saved, 1600, 900)), "1280x720: 10,20 500x400")
 check("P5 screen size unknown: the most recent", describe(placements.pick(saved, nil, nil)), "1280x720: 10,20 500x400")
 check("P6 none saved", placements.pick({}, 1920, 1080), nil)
-local older = { { x = 60, y = 80, width = 762, height = 330 } }
-check("P7 only one without a screen size: that one", describe(placements.pick(older, 1920, 1080)), "?: 60,80 762x330")
 
 ---------------------------------------------------------------- remember
 local updated = placements.remember(saved, place(1920, 1080, 0, 0, 800, 400))
@@ -75,10 +72,6 @@ updated = placements.remember(saved, place(1024, 768, 0, 0, 600, 400))
 check("R4 a new screen size goes first", screensOf(updated), "1024x768|1280x720|1920x1080|2560x1440")
 updated = placements.remember(updated, place(800, 600, 0, 0, 500, 400))
 check("R5 the oldest goes past MAX_SAVED", screensOf(updated), "800x600|1024x768|1280x720|1920x1080")
-updated = placements.remember(older, place(1920, 1080, 5, 5, 700, 300))
-check("R6 the older save's placement is replaced", screensOf(updated), "1920x1080")
-updated = placements.remember({}, place(nil, nil, 5, 5, 700, 300))
-check("R7 screen size unknown: kept without one", describe(updated[1]) .. " #" .. #updated, "?: 5,5 700x300 #1")
 
 ---------------------------------------------------------------- fit
 local MIN_W, MIN_H = 200, 190

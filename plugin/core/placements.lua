@@ -29,37 +29,28 @@ placements.MAX_SAVED = 4
 -- fit allows the same, so a snapped window stays where it was.
 local EDGE_STRIP = 2
 
-local function isNumber(value)
-    return type(value) == "number"
-end
-
--- A copy of a saved placement, or nil if its place or size is missing.
--- The screen size may be missing: the older save had one placement
--- without it (see fromSaved).
+-- A copy of a saved placement, or nil if any of its numbers is missing.
 local function checked(saved)
-    if type(saved) ~= "table" or not isNumber(saved.x) or not isNumber(saved.y)
-        or not isNumber(saved.width) or not isNumber(saved.height) then
+    if type(saved) ~= "table" then
         return nil
     end
-    local place = { x = saved.x, y = saved.y, width = saved.width, height = saved.height }
-    if isNumber(saved.screenWidth) and isNumber(saved.screenHeight) then
-        place.screenWidth, place.screenHeight = saved.screenWidth, saved.screenHeight
+    for _, key in ipairs({ "screenWidth", "screenHeight", "x", "y", "width", "height" }) do
+        if type(saved[key]) ~= "number" then
+            return nil
+        end
     end
-    return place
+    return {
+        screenWidth = saved.screenWidth, screenHeight = saved.screenHeight,
+        x = saved.x, y = saved.y, width = saved.width, height = saved.height,
+    }
 end
 
--- The placements in a saved grid state (store.gridWindow), checked, most
--- recent first, at most MAX_SAVED. The saved state is
--- { open = 1 or 0, placements = { placement, ... } }; the older form,
--- { x =, y =, width =, height =, open = }, gives one placement without a
--- screen size. Anything odd is skipped.
+-- The placements in a saved grid state (store.gridWindow,
+-- { open = 1 or 0, placements = { placement, ... } }), checked, most
+-- recent first, at most MAX_SAVED. Anything odd is skipped.
 function placements.fromSaved(state)
     local list = {}
-    if type(state) ~= "table" then
-        return list
-    end
-    if type(state.placements) ~= "table" then
-        list[1] = checked(state)        -- the older form (or nil: then the list stays empty)
+    if type(state) ~= "table" or type(state.placements) ~= "table" then
         return list
     end
     for _, saved in ipairs(state.placements) do
@@ -73,37 +64,34 @@ end
 
 -- The placement to use on a screen of this size: the one saved for this
 -- size, else the one saved for the closest size (the width and height
--- differences added up; on a tie, the more recent), else one without a
--- screen size. nil if there are none. While the screen size isn't known
--- (screenWidth nil), the most recent.
+-- differences added up; on a tie, the more recent). nil if there are
+-- none. While the screen size isn't known (screenWidth nil), the most
+-- recent.
 function placements.pick(list, screenWidth, screenHeight)
     if screenWidth == nil or screenHeight == nil then
         return list[1]
     end
     local best, bestDistance = nil, nil
     for _, place in ipairs(list) do
-        if place.screenWidth ~= nil then
-            local distance = math.abs(place.screenWidth - screenWidth)
-                + math.abs(place.screenHeight - screenHeight)
-            -- Only a strictly closer one replaces the best, so a tie keeps
-            -- the earlier (more recent) one.
-            if bestDistance == nil or distance < bestDistance then
-                best, bestDistance = place, distance
-            end
+        local distance = math.abs(place.screenWidth - screenWidth)
+            + math.abs(place.screenHeight - screenHeight)
+        -- Only a strictly closer one replaces the best, so a tie keeps the
+        -- earlier (more recent) one.
+        if bestDistance == nil or distance < bestDistance then
+            best, bestDistance = place, distance
         end
     end
-    return best or list[1]      -- "a or b": a if it isn't nil, like a ?? b in JS
+    return best
 end
 
 -- A new list with place first, as the most recent. It replaces the one for
--- the same screen size; the oldest goes past MAX_SAVED; and one without a
--- screen size (from the older save) goes too, as the new one replaces it.
--- The old list is left unchanged.
+-- the same screen size, and the oldest goes past MAX_SAVED. The old list
+-- is left unchanged.
 function placements.remember(list, place)
     local result = { place }
     for _, old in ipairs(list) do
         local sameScreen = old.screenWidth == place.screenWidth and old.screenHeight == place.screenHeight
-        if not sameScreen and old.screenWidth ~= nil and #result < placements.MAX_SAVED then
+        if not sameScreen and #result < placements.MAX_SAVED then
             result[#result + 1] = old
         end
     end

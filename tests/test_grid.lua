@@ -28,7 +28,7 @@ end
 
 id = { Font = {}, Component = { TOPLEVEL_V2__GAME_AREA = 1 }, StyleSheet = { COMBO_DEFAULT = 1 } }
 local gameArea = newComponent("GameArea")
-gameArea.height = 1000
+gameArea.width, gameArea.height = 1920, 1000
 ui = {
   Interfaces = { GetComponent = function() return gameArea end },
   Layer = "Layer", Rectangle = "Rectangle", Text = "Text", Sprite = "Sprite", ComboField = "ComboField",
@@ -382,7 +382,7 @@ check("A1 closed by default", #windows, 0)
 check("A2 not wanted", grid.wantsOpen(), false)
 
 ---------------------------------------------------------------- restored open
-grid.restore({ x = 10, y = 20, width = 500, height = 400, open = 1 })
+grid.restore({ open = 1, placements = { { screenWidth = 1920, screenHeight = 1000, x = 10, y = 20, width = 500, height = 400 } } })
 check("B1 wanted after restore", grid.wantsOpen(), true)
 grid.update(cells(NOW), NOW)
 local window = windows[1]
@@ -685,7 +685,7 @@ records = {
 }
 local views = {}
 grid.setOnViewChange(function(state) views[#views + 1] = state end)
-grid.restore({ x = 10, y = 20, width = 500, height = 400, open = 1 })
+grid.restore({ open = 1, placements = { { screenWidth = 1920, screenHeight = 1000, x = 10, y = 20, width = 500, height = 400 } } })
 logged = {}
 grid.update(cells(NOW), NOW)
 window = windows[#windows]
@@ -1191,9 +1191,7 @@ check("Y14b the settings page's view too", lastPageView.destroyed, true)
 
 ---------------------------------------------------------------- placements
 -- Where the window opens, per screen size, and what is saved (the rules
--- are tested in test_placements.lua; these check the wiring). The game
--- area has a size from here on; above it had none, so saved places were
--- used as they were.
+-- are tested in test_placements.lua; these check the wiring).
 local function openOn(screenWidth, screenHeight, state)
   gameArea.width, gameArea.height = screenWidth, screenHeight
   if state ~= nil then grid.restore(state) end
@@ -1224,9 +1222,6 @@ grid.destroy()
 check("K3 too big: moved in and shrunk", openOn(500, 300, twoScreens), "2,2 500x300")
 check("K4 nothing saved for opening it", #states, savedBefore)
 grid.destroy()
-check("K5 the older save: its one place", openOn(1920, 1080, { x = 100, y = 50, width = 900, height = 400, open = 1 }),
-  "100,50 900x400")
-grid.destroy()
 check("K6 nothing saved: the default place", openOn(1920, 1080, { open = 1 }), "60,80 934x430")
 
 -- The player drags the title bar and lets go.
@@ -1254,7 +1249,7 @@ grid.destroy()
 check("K11 back on the big screen: its own place", openOn(1920, 1080), "250,200 984x430")
 grid.toggle()
 check("K12 closing saves it closed, places kept", states[#states].open .. " " .. #states[#states].placements, "0 2")
-gameArea.width, gameArea.height = nil, 1000
+gameArea.width, gameArea.height = 1920, 1000
 
 ---------------------------------------------------------------- which picture (ui/icons.lua)
 local icons = require("ui/icons")
