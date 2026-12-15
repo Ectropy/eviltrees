@@ -4,7 +4,11 @@
   "private": true,
   "description": "Evil Trees, a RuneScape 3 plugin (in plugin/). This file holds the release version and the dev scripts.",
   "scripts": {
-    "test": "node tests/check.js plugin tests"
+    "test": "node tests/check.js plugin tests",
+    "preversion": "npm test && python3 scripts/release.py check",
+    "version": "python3 scripts/release.py sync-version && git add plugin/plugin.json plugin/main.lua",
+    "postversion": "python3 scripts/release.py package",
+    "package": "python3 scripts/release.py package"
   },
   "devDependencies": {
     "fengari": "0.1.4",

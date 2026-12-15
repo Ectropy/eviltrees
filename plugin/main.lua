@@ -44,7 +44,8 @@ local devlog = require("core/devlog")
 devlog.enabled = false          -- set to true to see [clock]/[store]/[world] messages in the console
 
 -- Show the debug section under the dashboard (records, tiles, recent captures).
--- BEFORE A MOD.IO RELEASE: set this to false, and turn off core/capturelog.lua.
+-- Stays true here: the release zip (scripts/release.py) sets it to false,
+-- along with core/capturelog.lua's switch and devlog.enabled above.
 local SHOW_DEBUG = true
 
 -- PrettyUI (the UI library) is a required dependency in plugin.json. The

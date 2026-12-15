@@ -7,11 +7,14 @@
     this is where the full history lives. scripts/read_plugin_log.py reads it:
         python scripts/read_plugin_log.py
 
-    BEFORE A MOD.IO RELEASE: turn this off (it saves game text, including
-    anything the player examines, to disk), along with main.lua's SHOW_DEBUG.
+    It's for development only: it saves game text, including anything the
+    player examines, to disk. The release zip (scripts/release.py) turns it
+    off by setting capturelog.enabled below to false.
 ]]
 
 local capturelog = {}
+
+capturelog.enabled = true
 
 local MAX_LINES = 300       -- oldest lines are dropped beyond this
 
@@ -19,17 +22,22 @@ local lines = {}            -- oldest first
 local changed = false
 
 -- Load what earlier sessions saved, so a reload or world hop doesn't wipe it.
-local saved = nil
-pcall(function() saved = PersistentDB:GetString("captureLog") end)
-if type(saved) == "string" then
-    -- string.gmatch loops over every match; "[^\n]+" = a run of non-newline characters.
-    for line in string.gmatch(saved, "[^\n]+") do
-        lines[#lines + 1] = line
+if capturelog.enabled then
+    local saved = nil
+    pcall(function() saved = PersistentDB:GetString("captureLog") end)
+    if type(saved) == "string" then
+        -- string.gmatch loops over every match; "[^\n]+" = a run of non-newline characters.
+        for line in string.gmatch(saved, "[^\n]+") do
+            lines[#lines + 1] = line
+        end
     end
 end
 
--- Adds one line.
+-- Adds one line (if the log is on).
 function capturelog.add(line)
+    if not capturelog.enabled then
+        return
+    end
     lines[#lines + 1] = line
     if #lines > MAX_LINES then
         table.remove(lines, 1)      -- drop the oldest
