@@ -307,9 +307,9 @@ ws.applyTreeLoc(WNS, 1, "seen", OAK2, 1, 1, OAK, t("10:14:40"), false)
 check("L15 health still set", WNS[1].health, 50)
 checkTime("L15 M kept (inside the widened window)", WNS[1].matureAt, "10:05:00")
 
--- a record saved by an older version (spawn time only) doesn't break a strike
+-- a record with only a spawn time (no mature time) doesn't break a strike
 local WOLD = { [1] = { status = "alive", treeType = "oak", spawnAt = t("10:00:00") } }
-check("L14 old record + strike", ws.applyStrike(WOLD, 1, t("10:15:00")), true)
+check("L14 spawn-only record + strike", ws.applyStrike(WOLD, 1, t("10:15:00")), true)
 checkTime("L14 M from spawn", WOLD[1].matureAt, "10:05:00")
 
 ---------------------------------------------------------------- B: restart catch-up

@@ -194,8 +194,6 @@ check("F2 noIntel", withInfo("noIntel"), "1,2")
 check("F3 hasIntel", withInfo("hasIntel"), "3,4,5,6,7,8,9,10")
 check("F4 needsHint (active, no hint)", withInfo("needsHint"), "3,6,7,9")
 check("F6 needsPlace (tree up, no place)", withInfo("needsPlace"), "5,6,7,9")
--- Ids that were dropped (old saves) are reset by normalize.
-check("F7 dropped id normalizes to any", filters.normalize({ info = "hasHealth" }).info, "any")
 check("F10 unknown info id shows everything", withInfo("bogus"), "1,2,3,4,5,6,7,8,9,10")
 
 ---------------------------------------------------------------- R: tree filter

@@ -113,9 +113,8 @@ local function validId(entries, saved, default)
     return default
 end
 
--- Makes a fresh, valid prefs table from anything (nil, a string, an old save
--- with ids that no longer exist...). Unknown choices fall back to the
--- default. Trees keep only valid keys, once each, in filters.TREES order.
+-- Makes a fresh, valid prefs table from anything (nil, a string, a
+-- damaged save...). Unknown choices fall back to the default. Trees keep only valid keys, once each, in filters.TREES order.
 -- Never returns (or changes) the table you give it.
 function filters.normalize(saved)
     local prefs = filters.defaults()
