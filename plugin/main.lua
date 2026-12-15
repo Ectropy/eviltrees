@@ -85,6 +85,10 @@ local PANEL_EVERY_TICKS = 50    -- logic ticks (50 per second), so the panel upd
 
 local serverTicks = 0
 
+-- What the capture log was last told about reading the world (see the
+-- Logic handler), so each change is noted once.
+local notedWorldRead = nil
+
 -- Keep each event handler's error (see core/safe.lua) with the time and the
 -- world, so it can be saved and read later (core/errorlog.lua).
 errorlog.version = VERSION
@@ -237,6 +241,11 @@ end
 -- recent captures. scouted is scoutedCount(store.worlds).
 local function debugLines(scouted)
     local worldText = "unknown"
+    if not currentWorld.isInGame() then
+        worldText = "unknown (not in game)"
+    elseif currentWorld.failedRead ~= nil then
+        worldText = "unknown (friends header: " .. currentWorld.failedRead .. ")"
+    end
     if currentWorld.number ~= nil then
         worldText = tostring(currentWorld.number)
         local entry = worlds.byNumber[currentWorld.number]
@@ -629,6 +638,20 @@ Event.Logic.Subscribe("evilTrees", safe.handler("Logic", function(event)
         end
         if sampleWorlds ~= nil then
             worldstate.tick(sampleWorlds, clock.now(), nil)     -- moves the sample along too (never saved)
+        end
+        -- While the world is unknown, note why in the capture log (once per
+        -- change): not in the game, or what the friends header said.
+        if currentWorld.number == nil then
+            local why = "not in game"
+            if currentWorld.isInGame() then
+                why = "friends header " .. tostring(currentWorld.failedRead or "not read yet")
+            end
+            if why ~= notedWorldRead then
+                notedWorldRead = why
+                addCapture("world unknown: " .. why)
+            end
+        else
+            notedWorldRead = nil
         end
         refreshPanel()
     end

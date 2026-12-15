@@ -33,6 +33,9 @@ local READ_DELAY_TICKS = 5      -- wait ~3 s after logging in / hopping
 local POLL_EVERY_TICKS = 10     -- re-check every ~6 s
 
 currentWorld.number = nil       -- e.g. 205, or nil if unknown
+-- When the last read found no world number: what it found instead (the
+-- header's text, or a note), for the debug section. nil after a good read.
+currentWorld.failedRead = nil
 
 local onChange = nil            -- function(newNumber, oldNumber), set by main.lua
 local ticksUntilRead = nil      -- countdown to a scheduled read, or nil
@@ -49,12 +52,19 @@ local function readWorldNumber()
         return label.content
     end)
     if type(text) ~= "string" then
+        currentWorld.failedRead = "no text at " .. FRIENDS_INTERFACE_ID .. ":" .. FRIENDS_HEADER_COMPONENT_ID
         return nil
     end
     -- "%d+" means "one or more digits"; the brackets capture just the number.
     -- tonumber turns the captured text "205" into the number 205.
     -- Matched on a lower-case copy, so capitals don't matter.
-    return tonumber(string.match(string.lower(text), "runescape (%d+)"))
+    local number = tonumber(string.match(string.lower(text), "runescape (%d+)"))
+    if number == nil then
+        currentWorld.failedRead = '"' .. text .. '"'
+    else
+        currentWorld.failedRead = nil
+    end
+    return number
 end
 
 -- Stores the new world and tells the listener if it changed.
@@ -68,6 +78,12 @@ local function setWorld(newNumber)
     if onChange ~= nil then
         onChange(newNumber, oldNumber)
     end
+end
+
+-- True while the player is in the game (not at the login screen or lobby,
+-- or mid-hop): only then is the header read.
+function currentWorld.isInGame()
+    return inGame
 end
 
 -- Registers the function to call when the world changes.
