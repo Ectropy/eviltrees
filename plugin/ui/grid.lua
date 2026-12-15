@@ -1358,6 +1358,12 @@ local function forgetWindow()
     hasToolbar, toolbarHeight = false, 0
 end
 
+-- A PrettyUI window with a title has a thin strip round its left, right
+-- and bottom sides (PrettyUI's EDGE_STRIP) that may hang past the game
+-- area: dragging allows it, and snapping to a screen edge puts it there.
+-- fitOnScreen allows the same, so a snapped window stays where it was.
+local EDGE_STRIP = 2
+
 -- Moves the saved place onto the game area. The game area can be smaller
 -- than when the place was saved (windowed instead of full screen, another
 -- monitor), and PrettyUI opens a window exactly where it is told, even off
@@ -1372,11 +1378,12 @@ local function fitOnScreen(parent)
     end
     placement.width = math.max(MIN_WIDTH, math.min(placement.width, screenWidth))
     placement.height = math.max(MIN_HEIGHT, math.min(placement.height, screenHeight))
-    -- The left edge can be anywhere from 0 to (screen - window). The outer
-    -- math.max(0, ...) is for a game area narrower than the window's
-    -- minimum: then keep the left edge (and the title) on screen.
-    placement.x = math.max(0, math.min(placement.x, screenWidth - placement.width))
-    placement.y = math.max(0, math.min(placement.y, screenHeight - placement.height))
+    -- The left edge can be anywhere from -EDGE_STRIP to
+    -- (screen - window + EDGE_STRIP); the top from 0 (the title bar has no
+    -- strip). The outer math.max is for a game area smaller than the
+    -- window's minimum: then the left and top edges (and the title) win.
+    placement.x = math.max(-EDGE_STRIP, math.min(placement.x, screenWidth - placement.width + EDGE_STRIP))
+    placement.y = math.max(0, math.min(placement.y, screenHeight - placement.height + EDGE_STRIP))
 end
 
 -- Creates the window. Returns false if the game area isn't there yet

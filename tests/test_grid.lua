@@ -1199,15 +1199,21 @@ local function openAt(screenWidth, screenHeight, saved)
 end
 check("K1 fits: left alone", openAt(1920, 1080, { x = 100, y = 50, width = 900, height = 400, open = 1 }),
   "100,50 900x400")
+-- The window's 2-pixel edge strip may hang off the left, right and
+-- bottom (as PrettyUI's drag and snapping allow), not the top.
 check("K2 off the right and bottom: moved in", openAt(1280, 720, { x = 1500, y = 900, width = 900, height = 400, open = 1 }),
-  "380,320 900x400")
+  "382,322 900x400")
 check("K3 off the left and top: moved in", openAt(1280, 720, { x = -300, y = -40, width = 900, height = 400, open = 1 }),
-  "0,0 900x400")
-check("K4 wider and taller than the screen: shrunk", openAt(800, 300, { x = 50, y = 50, width = 934, height = 430, open = 1 }),
+  "-2,0 900x400")
+check("K4 snapped to the left and bottom: stays", openAt(1280, 720, { x = -2, y = 322, width = 900, height = 400, open = 1 }),
+  "-2,322 900x400")
+check("K5 snapped to the right and top: stays", openAt(1280, 720, { x = 382, y = 0, width = 900, height = 400, open = 1 }),
+  "382,0 900x400")
+check("K6 wider and taller than the screen: shrunk", openAt(800, 300, { x = 0, y = 0, width = 934, height = 430, open = 1 }),
   "0,0 800x300")
-check("K5 never below the minimum size", openAt(150, 100, { x = 20, y = 20, width = 934, height = 430, open = 1 }),
-  "0,0 200x190")
-check("K6 the new place is saved", states[#states].x .. "," .. states[#states].y, "0,0")
+check("K7 never below the minimum size", openAt(150, 100, { x = 20, y = 20, width = 934, height = 430, open = 1 }),
+  "-2,0 200x190")
+check("K8 the new place is saved", states[#states].x .. "," .. states[#states].y, "-2,0")
 gameArea.width, gameArea.height = nil, 1000
 
 ---------------------------------------------------------------- which picture (ui/icons.lua)
