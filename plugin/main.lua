@@ -657,6 +657,15 @@ Event.NPCEntityAdded.Subscribe("evilTrees", safe.handler("NPCEntityAdded", light
 -- Chatbox game messages: activity alert, sapling inspect. Only fires with chatAccess.
 Event.ChatMessage.Subscribe("evilTrees", safe.handler("ChatMessage", chat.onChatMessage))
 
+-- The player turning an optional permission (for us, chatAccess) on or off
+-- in Plugin Hub > Manage. The event has permissionName and enabled (docs).
+-- Noted in the capture log, so a test can see whether chat messages arrive
+-- after access is turned on without a reload.
+Event.OptionalPermissionChanged.Subscribe("evilTrees", safe.handler("OptionalPermissionChanged", function(event)
+    addCapture("permission " .. tostring(event.permissionName) .. " turned " .. (event.enabled and "on" or "off"))
+    refreshPanel()
+end))
+
 -- Logging in, hopping worlds, logging out.
 Event.GameStateChanged.Subscribe("evilTrees", safe.handler("GameStateChanged", onGameStateChanged))
 
